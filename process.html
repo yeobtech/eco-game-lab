@@ -9,11 +9,21 @@
   <link rel="stylesheet" href="style.css">
   <script src="copy.js" defer></script>
   <script src="content.js" defer></script>
+  <script src="interface.js" defer></script>
   <script src="process.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#scene">제작 과정으로 건너뛰기</a>
-  <header class="site-head"><div class="wrap head-inner guide-head"><a class="brand" href="index.html"><img class="logo-tile" src="logo.svg" alt="">에코 게임랩</a><a class="guide-home" href="index.html">워크북 홈</a><a class="gemini-link" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Gemini 열기 ↗</a></div></header>
+  <header class="site-head"><div class="wrap head-inner">
+    <a class="brand" href="index.html#home" aria-label="에코 게임랩 홈"><svg class="logo-tile" viewBox="0 0 40 40" aria-hidden="true" shape-rendering="crispEdges"><rect width="40" height="40" rx="9" fill="#17573e"/><path fill="#d7f496" d="M8 9h8v3h5v7h-5v-3h-5v-3H8zM24 7h9v6h-3v4h-7v5h-4v-7h3v-5h2z"/><path fill="#87c977" d="M19 20h4v7h-4zM14 25h4v-2h6v3h4v3h3v4H9v-4h5z"/><path fill="#e7ffae" d="M13 28h6v3h-6z"/></svg><span>에코 게임랩</span></a>
+    <nav class="main-nav" aria-label="주 메뉴">
+      <a href="index.html#home">학습 홈</a><a href="process.html" aria-current="page">제작 과정 안내</a><a href="index.html#step1">실습 워크북</a><a href="index.html#step4">아이디어 갤러리</a>
+    </nav>
+    <a class="gemini-link" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer"><i data-icon="sparkles"></i>Gemini 열기<i data-icon="arrow-up-right"></i></a>
+    <details class="section-menu"><summary aria-label="학습 단계 이동"><i data-icon="menu"></i></summary>
+      <nav aria-label="학습 단계 바로가기"><a href="index.html#home">학습 홈</a><a href="process.html" aria-current="page">제작 과정 안내</a><a href="index.html#step1">1 · 첫 장면 만들기</a><a href="index.html#step2">2 · 게임 이미지 만들기</a><a href="index.html#step3">3 · 게임 규칙 설계</a><a href="index.html#step4">4 · 아이디어 갤러리</a><a href="index.html#step5">5 · 테스트 및 개선</a></nav>
+    </details>
+  </div></header>
   <main class="wrap guide-main">
     <div class="guide-lead"><h1>Gemini로 게임을 만드는 과정</h1><p>워크북에서 만든 문장을 Gemini 입력칸에 붙여 넣으면 어떤 결과가 나올까요?<br>실제 대화 화면을 보며 첫 이미지부터 플레이할 게임까지 차례로 만들어 보세요.</p>
     <nav class="guide-stops" aria-label="제작 과정 바로가기"><a href="#scene">1. 첫 장면</a><a href="#background">2. 배경 두 장</a><a href="#items">3. 아이템과 주인공</a><a href="#game">4. 게임 제작</a></nav></div>

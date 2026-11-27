@@ -43,6 +43,7 @@ document.querySelectorAll('[data-icon]').forEach(placeholder => {
 });
 const menuLinks = [...document.querySelectorAll('.main-nav a')];
 function showCurrentArea() {
+  if (!document.getElementById("work1")) return;
   const offset = document.querySelector('.site-head').offsetHeight + 100;
   const active = [...document.querySelectorAll('.lesson')].filter(section => section.getBoundingClientRect().top <= offset).at(-1);
   const page = !active ? '#home' : active.id === 'step4' ? '#step4' : '#step1';
