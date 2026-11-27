@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko" class="landing">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#18593f">
+  <title>에코 게임랩 · 환경 문제 해결 AI 게임 만들기</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="navigation.js" defer></script>
+  <script src="interface.js" defer></script>
+  <script src="content.js" defer></script>
+  <script src="copy.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#step1">실습으로 건너뛰기</a>
+  <header class="site-head"><div class="wrap head-inner">
+    <a class="brand" href="#home" aria-label="에코 게임랩 홈"><svg class="logo-tile" viewBox="0 0 40 40" aria-hidden="true" shape-rendering="crispEdges"><rect width="40" height="40" rx="9" fill="#17573e"/><path fill="#d7f496" d="M8 9h8v3h5v7h-5v-3h-5v-3H8zM24 7h9v6h-3v4h-7v5h-4v-7h3v-5h2z"/><path fill="#87c977" d="M19 20h4v7h-4zM14 25h4v-2h6v3h4v3h3v4H9v-4h5z"/><path fill="#e7ffae" d="M13 28h6v3h-6z"/></svg><span>에코 게임랩</span></a>
+    <nav class="main-nav" aria-label="주 메뉴">
+      <a href="#home" aria-current="location">학습 홈</a><a href="process.html">제작 과정 안내</a><a href="#step1">실습 워크북</a><a href="#step4">아이디어 갤러리</a>
+    </nav>
+    <a class="gemini-link" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer"><i data-icon="sparkles"></i>Gemini 열기<i data-icon="arrow-up-right"></i></a>
+    <details class="section-menu"><summary aria-label="학습 단계 이동"><i data-icon="menu"></i></summary>
+      <nav aria-label="학습 단계 바로가기"><a href="#home">학습 홈</a><a href="process.html">제작 과정 안내</a><a href="#step1">1 · 첫 장면 만들기</a><a href="#step2">2 · 게임 이미지 만들기</a><a href="#step3">3 · 게임 규칙 설계</a><a href="#step4">4 · 아이디어 갤러리</a><a href="#step5">5 · 테스트 및 개선</a></nav>
+    </details>
+  </div></header>
+  <main class="wrap" id="home">
+    <div class="hero">
+      <div class="hero-copy">
+        <span class="subject"><i data-icon="sprout"></i>중학교 기술 <b>·</b> 환경 프로젝트</span>
+        <h1>환경 문제 해결<br><em>AI 게임</em> 만들기</h1>
+        <p>환경 문제를 탐구하고, AI로 만든 이미지와 코드로<br class="wide-br"> 나만의 해결 방법을 게임에 담아 보세요.</p>
+        <div class="hero-actions">
+          <a class="btn hero-start" href="process.html"><i data-icon="play"></i>다음 · 제작 과정 안내</a>
+          <a class="btn hero-ideas" href="#step1"><i data-icon="pencil"></i>실습 바로가기</a>
+          <a class="btn hero-ideas" href="#step4"><i data-icon="layout-grid"></i>아이디어 둘러보기</a>
+        </div>
+      </div>
+      <figure class="game-display">
+        <div class="game-screen"><img src="assets/hero.webp" alt="산호 사이를 헤엄치는 거북이와 바닷속 플라스틱 쓰레기를 표현한 픽셀아트 게임 화면"><span class="screen-tag"><span></span> 게임 화면 예시</span></div>
+        <figcaption><span><i data-icon="gamepad-2"></i><span id="hero-game-name">바닷속 쓰레기 수거 게임</span></span><span class="health" aria-hidden="true"><svg viewBox="0 0 11 10" shape-rendering="crispEdges"><path fill="currentColor" d="M1 1h3v1h3V1h3v1h1v4h-1v1H9v1H8v1H7v1H5V9H4V8H3V7H2V6H1V5H0V2h1z"/></svg><svg viewBox="0 0 11 10" shape-rendering="crispEdges"><path fill="currentColor" d="M1 1h3v1h3V1h3v1h1v4h-1v1H9v1H8v1H7v1H5V9H4V8H3V7H2V6H1V5H0V2h1z"/></svg><svg viewBox="0 0 11 10" shape-rendering="crispEdges"><path fill="currentColor" d="M1 1h3v1h3V1h3v1h1v4h-1v1H9v1H8v1H7v1H5V9H4V8H3V7H2V6H1V5H0V2h1z"/></svg></span></figcaption>
+      </figure>
+    </div>
+    <section class="journey" aria-labelledby="road-title">
+      <div class="journey-head"><h2 id="road-title"><i data-icon="route"></i>수업 로드맵</h2><div class="progress-box"><span>나의 진행률</span><div class="progress-track" role="progressbar" aria-label="전체 학습 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressBar"></div></div><strong id="progressValue">0%</strong></div></div>
+      <nav class="road-list" aria-label="수업 과정">
+        <a href="#step4" class="road stop-1"><span class="road-icon"><i data-icon="compass"></i></span><span class="road-copy"><b>환경 문제 탐색</b><small>주제 고르기</small></span><i class="connector" data-icon="chevron-right"></i></a>
+        <a href="#step1" class="road stop-2"><span class="road-icon"><i data-icon="pencil-ruler"></i></span><span class="road-copy"><b>프롬프트 설계</b><small>장면 표현하기</small></span><i class="connector" data-icon="chevron-right"></i></a>
+        <a href="#step2" class="road stop-3"><span class="road-icon"><i data-icon="image"></i></span><span class="road-copy"><b>이미지 생성</b><small>Gemini Nano Banana</small></span><i class="connector" data-icon="chevron-right"></i></a>
+        <a href="#step3" class="road stop-4"><span class="road-icon"><i data-icon="gamepad-2"></i></span><span class="road-copy"><b>AI 바이브 코딩</b><small>게임 규칙 만들기</small></span><i class="connector" data-icon="chevron-right"></i></a>
+        <a href="#step5" class="road stop-5"><span class="road-icon"><i data-icon="flag"></i></span><span class="road-copy"><b>테스트 및 개선</b><small>플레이하고 고치기</small></span></a>
+      </nav>
+    </section>
+    <section id="step1" class="lesson" aria-labelledby="title1">
+      <div class="lesson-head"><div class="lesson-heading"><span class="step-badge">STEP 01</span><h2 id="title1">환경 문제 이미지 생성하기</h2><span class="section-progress"><i data-icon="check-circle"></i><span class="visually-hidden">단계 진행률</span><span data-step-progress="1">0%</span></span></div><p>어떤 환경 문제를 보여주고 싶나요? 장면을 채워 이미지 생성 프롬프트를 완성하세요.</p></div>
+      <div id="work1"></div>
+    </section>
+    <section id="step2" class="lesson" aria-labelledby="title2">
+      <div class="lesson-head"><div class="lesson-heading"><span class="step-badge">STEP 02</span><h2 id="title2">게임에 필요한 이미지 제작하기</h2><span class="section-progress"><i data-icon="check-circle"></i><span class="visually-hidden">단계 진행률</span><span data-step-progress="2">0%</span></span></div><p>Gemini에서 네 가지 이미지를 만들어 저장하세요. 각 카드의 ‘이미지 선택’으로 내 그림을 넣고, 정화 전후를 비교하세요.</p></div>
+      <div id="work2"></div>
+    </section>
+    <section id="step3" class="lesson" aria-labelledby="title3">
+      <div class="lesson-head"><div class="lesson-heading"><span class="step-badge">STEP 03</span><h2 id="title3">환경 문제 해결 게임 설계하기</h2><span class="section-progress"><i data-icon="check-circle"></i><span class="visually-hidden">단계 진행률</span><span data-step-progress="3">0%</span></span></div><p>게임 속 행동이 환경 문제를 어떻게 해결하는지 생각하며 규칙을 정하세요.</p></div>
+      <div id="work3"></div>
+    </section>
+    <section id="step4" class="lesson" aria-labelledby="title4">
+      <div class="lesson-head"><div class="lesson-heading"><span class="step-badge">STEP 04</span><h2 id="title4">환경 게임 아이디어 갤러리</h2><span class="section-progress"><i data-icon="check-circle"></i><span class="visually-hidden">단계 진행률</span><span data-step-progress="4">0%</span></span></div><p>관심 있는 주제를 골라 예시로 시작하고, 나만의 장면과 규칙으로 바꿔 보세요.</p></div>
+      <div id="work4"></div>
+    </section>
+    <section id="step5" class="lesson" aria-labelledby="title5">
+      <div class="lesson-head"><div class="lesson-heading"><span class="step-badge">STEP 05</span><h2 id="title5">게임 테스트 및 개선</h2><span class="section-progress"><i data-icon="check-circle"></i><span class="visually-hidden">단계 진행률</span><span data-step-progress="5">0%</span></span></div><p>먼저 직접 플레이한 뒤 친구에게 게임을 건네세요. 확인한 항목에 체크하고, 잘 안 된 부분은 수정 프롬프트로 정리하세요.</p></div>
+      <div id="work5"></div>
+    </section>
+    <footer><a class="brand small-brand" href="#home"><svg class="logo-tile" viewBox="0 0 40 40" aria-hidden="true" shape-rendering="crispEdges"><rect width="40" height="40" rx="9" fill="#17573e"/><path fill="#d7f496" d="M8 9h8v3h5v7h-5v-3h-5v-3H8zM24 7h9v6h-3v4h-7v5h-4v-7h3v-5h2z"/><path fill="#87c977" d="M19 20h4v7h-4zM14 25h4v-2h6v3h4v3h3v4H9v-4h5z"/><path fill="#e7ffae" d="M13 28h6v3h-6z"/></svg><span>에코 게임랩</span></a><div class="footer-tools"><span class="save"><i data-icon="hard-drive"></i><span id="saveStatus">이 브라우저에 자동 저장</span></span><button type="button" id="resetAll"><i data-icon="rotate-ccw"></i>전체 초기화</button></div></footer>
+  </main>
+</body>
+</html>

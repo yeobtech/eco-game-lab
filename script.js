@@ -1,0 +1,530 @@
+(() => {
+  'use strict';
+
+  const topics = window.ECO_TOPICS;
+  const key = 'eco-game-lab.v1';
+  const gemini = 'https://gemini.google.com/';
+  const el = id => document.getElementById(id);
+  const icon = (name, size = 18) => window.icon(name, size);
+  const escape = value => String(value).replace(/[&<>"']/g, ch =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+  const styles = [
+    ['실제 사진', 'photo'], ['2D 픽셀아트', 'pixel'], ['3D 게임 그래픽', '3d'],
+    ['애니메이션', 'anime'], ['동화책 일러스트', 'story'], ['만화', 'comic'], ['수채화', 'water']
+  ];
+
+  const assetTypes = [
+    ['back', '게임 배경', '캐릭터가 움직일 무대를 만들어요.', '어떤 장소인가요?', '쓰레기로 오염된 바닷속'],
+    ['player', '플레이어 캐릭터', '플레이어가 직접 조종할 주인공을 만들어요.', '누구를 조종하나요?', '수거 가방을 멘 바다거북'],
+    ['items', '장애물 및 아이템', '무엇을 모으고 무엇을 피할지 구분해요.', '어떤 물체가 필요한가요?', '페트병, 비닐봉지, 폐그물'],
+    ['clean', '환경 문제가 해결된 배경', '플레이어의 행동으로 달라진 모습을 보여 줘요.', '환경이 어떻게 달라졌나요?', '산호와 해초가 보이는 맑은 바다']
+  ];
+  const checks = [
+    '환경 문제의 원인이 잘 드러나는가?', '환경 문제의 해결 방법이 게임에 반영되었는가?',
+    '캐릭터가 정상적으로 움직이는가?', '점수가 정상적으로 올라가는가?',
+    '성공 및 실패 조건이 작동하는가?', '이미지와 게임의 분위기가 잘 어울리는가?',
+    '친구들이 쉽게 조작할 수 있는가?'
+  ];
+  const initial = () => ({
+    topicId: 'ocean', artworkSlot: 'ocean', legacyImageTopic: 'ocean',
+    scene: { problem: '', place: '', elements: '', situation: '', style: '', customStyle: '', mood: '', composition: '' },
+    assets: { back: '', player: '', items: '', clean: '' },
+    rules: { objective: '', mode: '', customMode: '', character: '', control: '', score: '', fail: '', win: '' },
+    fix: { issue: '', wish: '' }, checks: checks.map(() => false), gallery: false
+  });
+  let state = initial();
+  const previews = {};
+  const imageInfo = {};
+  const uploadVersions = {};
+  let saveFailed = false;
+  let toastTimer;
+  const currentTopic = () => topics.find(topic => topic.id === state.topicId);
+  const assetImageKey = (type, id = state.artworkSlot) =>
+    key + '.image.' + (id === state.legacyImageTopic ? '' : id + '.') + type;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || '{}') || {};
+    state.topicId = savedExampleTopic(saved).id;
+    state.artworkSlot = topics.some(t => t.id === saved.artworkSlot) ? saved.artworkSlot : state.topicId;
+    state.legacyImageTopic = topics.some(t => t.id === saved.legacyImageTopic) ? saved.legacyImageTopic : state.topicId;
+    for (const group of ['scene', 'assets', 'rules', 'fix']) {
+      for (const field of Object.keys(state[group])) {
+        if (typeof saved[group]?.[field] === 'string') state[group][field] = saved[group][field];
+      }
+    }
+    if (state.rules.mode === "직접 입력") state.rules.mode = state.rules.customMode;
+    state.checks = checks.map((_, i) => saved.checks?.[i] === true);
+    state.gallery = saved.gallery === true;
+  } catch { saveFailed = true; }
+  function loadTopicImages() {
+    for (const [type] of assetTypes) {
+      uploadVersions[type] = (uploadVersions[type] || 0) + 1;
+      delete previews[type];
+      delete imageInfo[type];
+      try {
+        const url = localStorage.getItem(assetImageKey(type));
+        if (/^data:image\/(?:webp|png|jpeg);base64,/.test(url || '')) previews[type] = url;
+        else if (url) {
+          const record = JSON.parse(url);
+          if (/^data:image\/(?:webp|png|jpeg);base64,/.test(record?.src || '') && typeof record.name === 'string') {
+            previews[type] = record.src;
+            imageInfo[type] = { name: record.name, transparency: record.transparency || '' };
+          }
+        }
+      } catch { saveFailed = true; }
+    }
+  }
+  loadTopicImages();
+
+  function save() {
+    try {
+      localStorage.setItem(key, JSON.stringify(state));
+      saveFailed = false;
+    } catch {
+      saveFailed = true;
+    }
+    showSaveState();
+  }
+
+  function showSaveState() {
+    const node = el('saveStatus');
+    if (node) node.textContent = saveFailed ? '이 기기에 저장할 수 없어요' : '이 브라우저에 자동 저장';
+  }
+
+  function toast(message) {
+    const area = el('labToast');
+    clearTimeout(toastTimer);
+    area.textContent = message;
+    area.hidden = false;
+    toastTimer = setTimeout(() => { area.hidden = true; }, 3300);
+  }
+
+  function button(label, action, symbol, kind = 'soft', value = '') {
+    return `<button type="button" class="btn btn-${kind}" data-action="${action}" data-value="${value}">${icon(symbol)}<span>${label}</span></button>`;
+  }
+
+  function cardTitle(title, symbol) {
+    return `<h3 class="card-title">${icon(symbol, 21)}<span>${title}</span></h3>`;
+  }
+
+  function field(group, name, label, hint, wide = false, suggestions = false) {
+    const id = group + '-' + name;
+    hint = currentTopic()[group]?.[name] || hint;
+    const examples = suggestions ? [...new Set(topics.map(t => t[group][name]))] : [];
+    return `<div class="field${wide ? ' field-wide' : ''}"><label for="${id}">${label}</label>
+      <input type="text" id="${id}" data-group="${group}" data-field="${name}" value="${escape(state[group][name])}" placeholder="예: ${escape(hint)}"${suggestions ? ` list="${id}-examples"` : ''}>
+      ${suggestions ? `<datalist id="${id}-examples">${examples.map(s => `<option value="${escape(s)}"></option>`).join('')}</datalist>` : ''}</div>`;
+  }
+
+  function customField(group, name, label, hint, visible) {
+    return `<div id="${group}-custom-wrap" class="field-wide" ${visible ? '' : 'hidden'}>${field(group, name, label, hint)}</div>`;
+  }
+
+  function stylePicker() {
+    const cards = [...styles, ['직접 입력', '']].map(([name, file]) => {
+      const picture = file ? `<img data-style-art="style-${file}" src="${exampleImage(currentTopic(), 'style-' + file)}" alt="${currentTopic().game} · ${name}" loading="lazy">` : `<span class="custom-art">${icon('wand-sparkles', 22)}</span>`;
+      return `<label class="style-option${state.scene.style === name ? ' is-selected' : ''}">
+        <input type="radio" name="scene-style" data-group="scene" data-field="style" value="${name}" ${state.scene.style === name ? 'checked' : ''}>
+        ${picture}<span class="style-name">${name}</span></label>`;
+    }).join('');
+    return `<fieldset class="field field-wide style-field"><legend>그림체</legend><div class="style-options">${cards}</div></fieldset>
+      ${customField('scene', 'customStyle', '나만의 그림체', '색종이 콜라주', state.scene.style === '직접 입력')}`;
+  }
+
+  const narrow = matchMedia('(max-width: 700px)');
+  function reference(title, content) {
+    return `<details class="preview-card ref" ${narrow.matches ? '' : 'open'}><summary>${title}</summary>${content}</details>`;
+  }
+  narrow.addEventListener('change', () => {
+    for (const ref of document.querySelectorAll('details.ref')) ref.open = !narrow.matches;
+  });
+  function sceneReference() {
+    return reference('참고할 장면 예시', `<div class="field field-wide"><label for="example-topic">참고할 예시 주제</label><select id="example-topic">${topics.map(t=>`<option value="${t.id}" ${t.id === state.topicId ? 'selected' : ''}>${t.title} · ${t.game}</option>`).join('')}</select></div>      <figure class="topic-scene"><img data-example-scene src="${exampleImage(currentTopic(), 'scene')}" alt="${currentTopic().action}"><figcaption data-example-caption>${currentTopic().game} · 장면 예시</figcaption></figure><p id="reference-sentence"></p>`);
+  }
+  function renderScene() {
+    el('work1').innerHTML = `<div class="editor-grid"><div class="form-card">
+      <div class="card-head">${cardTitle('내 장면 직접 쓰기', 'image')}
+      <div class="tool-row">${button('예시 불러오기', 'example', 'wand-sparkles')}${button('입력 초기화', 'scene-reset', 'refresh-cw', 'ghost')}</div></div>
+      <div class="fields">
+      ${field('scene', 'problem', '환경 문제', '해양 쓰레기')}
+      ${field('scene', 'place', '장소', '얕은 바닷속')}
+      ${field('scene', 'elements', '등장 요소', '거북이, 비닐봉지')}
+      ${field('scene', 'situation', '상황', '거북이가 쓰레기에 갇힌 모습')}
+      ${stylePicker()}
+      ${field('scene', 'mood', '색감과 분위기', '어둡고 탁한 청록빛')}
+      ${field('scene', 'composition', '화면 구성', '가로 16:9, 정면 구도')}
+      </div><h3 class="own-rules">내 이미지 프롬프트</h3><pre class="prompt-output" id="output-scene" tabindex="0"></pre>
+      <div class="tool-row">${button('프롬프트 복사','copy','copy','primary','scene')}<a class="btn btn-outline" href="${gemini}" target="_blank" rel="noopener noreferrer">Gemini 열기</a></div>
+      <p class="card-note">Gemini 이미지 생성에 복사한 문장을 붙여 넣고 결과를 저장하세요.</p></div>${sceneReference()}</div>`;
+  }
+
+  function renderAssets() {
+    const assetCards = assetTypes.map(([type, title, purpose, label, hint]) => `
+      <article class="asset-card editor-grid">
+      <div class="asset-body"><h3>${title}</h3><p>${purpose}</p><img hidden class="asset-image" id="asset-img-${type}" alt="내 이미지"><p id="asset-file-${type}" class="card-note" hidden></p>
+      ${field('assets', type, label, hint)}
+      <pre tabindex="0" aria-label="${title} 프롬프트" class="prompt-output" id="output-${type}"></pre>
+      <div class="tool-row">${button('프롬프트 복사', 'copy', 'copy', 'soft', type)}
+      <label class="btn btn-outline upload-label">${icon('upload')} 이미지 선택
+      <input class="visually-hidden" type="file" aria-label="${title} 이미지 선택" data-upload="${type}" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <button type="button" class="btn btn-ghost" id="remove-${type}" data-action="remove-image" data-value="${type}" hidden>내 이미지 해제</button></div>
+      <p class="card-note">Gemini에 처음 제작한 이미지를 함께 첨부하면 그림체를 일관되게 유지하는 데 도움이 됩니다.</p></div>${reference(title + ' 참고 예시', `<img class="asset-image" id="reference-img-${type}" alt=""><p id="reference-text-${type}"></p>`)}</article>`).join('');
+    el('work2').innerHTML = `<p id="duplicate-files" role="status"></p><div class="asset-grid">${assetCards}</div><div class="comparison form-card">
+      <div class="card-head">${cardTitle('해결 전후 비교', 'image')}</div><div class="compare-grid">
+      <figure><img id="compare-back" alt="환경 문제 해결 전" loading="lazy"><figcaption>해결 전 · 문제가 있는 환경</figcaption></figure>
+      <figure><img id="compare-clean" alt="환경 문제 해결 후" loading="lazy"><figcaption>해결 후 · 복원된 환경</figcaption></figure></div></div>`;
+  }
+
+  function renderRules() {
+    el('work3').innerHTML = `<div class="editor-grid"><div class="form-card"><div class="card-head">${cardTitle('게임 규칙 설계', 'clipboard-list')}</div>
+      <div class="fields">${field('rules', 'objective', '게임 목적 · 해결할 문제', '해양 쓰레기')}
+      <div class="field"><label for="genre-choice">장르 목록에서 선택</label><select id="genre-choice"><option value="">직접 입력 또는 장르 선택</option>${['2D 횡스크롤 게임','장애물 피하기 게임','아이템 수집 게임','미로 탈출 게임','퀴즈 게임','분류 게임','타이쿤 게임'].map(g=>`<option>${g}</option>`).join('')}</select></div>
+      ${field('rules', 'mode', '게임 방식', '협동 퍼즐 게임')}
+      ${field('rules', 'character', '캐릭터', '초록 바다거북')}${field('rules', 'control', '조작 방법', '방향키 또는 화면의 화살표 버튼')}
+      ${field('rules', 'score', '점수 획득', '쓰레기를 수거하면 10점을 얻어.', true)}
+      ${field('rules', 'fail', '실패 조건', '장애물에 3번 부딪히면 게임이 종료돼.', true)}
+      ${field('rules', 'win', '성공 조건', '100점을 모으면 바다가 깨끗해지며 승리해.', true)}</div><h3 class="card-title own-rules">내 게임 제작 프롬프트</h3>
+      <pre class="prompt-output" id="output-rules" tabindex="0"></pre><div class="tool-row">${button('프롬프트 복사','copy','copy','primary','rules')}<a class="btn btn-outline" href="${gemini}" target="_blank" rel="noopener noreferrer">Gemini 열기</a></div>
+      <p class="card-note">① 원본 네 장을 한 폴더에 모으고 2단계에서 각 역할에 맞는 파일을 선택하세요. 아래 프롬프트의 파일명과 그림을 확인하세요.<br>② Gemini에 같은 이미지 4개를 첨부하고 프롬프트를 보내세요.<br>③ 답변의 HTML 코드 블록 안쪽만 복사해 메모장에 붙여 넣으세요. 파일 형식을 ‘모든 파일’, 인코딩을 ‘UTF-8’로 고른 뒤 이미지와 같은 폴더에 game.html로 저장하세요.<br>④ game.html을 두 번 눌러 플레이하세요.</p></div>${reference('참고할 게임 규칙 예시', `<figure class="topic-scene"><img data-example-scene alt=""><figcaption data-example-caption></figcaption></figure><p class="prompt-output" id="rules-reference"></p>`)}</div>`;
+  }
+
+  function renderGallery() {
+    const cards = topics.map(topic => `<article class="idea-card"><img class="idea-image" src="assets/${topic.id}.webp" alt="${topic.game} 장면" loading="lazy">
+      <div class="idea-body"><span class="topic-tag">${topic.title}</span><h3>${topic.game}</h3><dl>
+      <dt>게임 목표</dt><dd>${topic.goal}</dd><dt>핵심 행동</dt><dd>${topic.action}</dd><dt>실제 해결 방법</dt><dd>${topic.solution}</dd></dl>
+      ${button('이 아이디어로 시작하기', 'topic', 'arrow-up-right', 'outline', topic.id)}</div></article>`).join('');
+    el('work4').innerHTML = `<div class="gallery-grid">${cards}</div><label class="gallery-check"><input type="checkbox" data-gallery ${state.gallery ? 'checked' : ''}> 아이디어를 살펴봤어요</label>`;
+  }
+
+  function renderTest() {
+    el('work5').innerHTML = `<div class="editor-grid"><div class="form-card"><div class="card-head">${cardTitle('게임 테스트 체크리스트', 'clipboard-list')}<span id="check-count"></span></div>
+      <ul class="checklist">${checks.map((line, i) => `<li><label><input type="checkbox" data-check="${i}" ${state.checks[i] ? 'checked' : ''}><span>${line}</span></label></li>`).join('')}</ul></div>
+      <div class="preview-card"><div class="card-head">${cardTitle('게임 수정 요청', 'wand-sparkles')}</div>
+      <div class="fields">${field('fix', 'issue', '발견한 문제점', '목표를 달성해도 점수가 그대로인 현상', true)}
+      ${field('fix', 'wish', '원하는 변화', '성공할 때마다 점수가 바로 올라가도록', true)}</div>
+      <pre tabindex="0" aria-label="게임 수정 프롬프트" class="prompt-output" id="output-fix"></pre><div class="tool-row">${button('수정 프롬프트 복사', 'copy', 'copy', 'primary', 'fix')}</div>
+      <p class="card-note">게임을 만든 Gemini 대화에 붙여 넣고, 바뀐 게임에서 같은 동작을 다시 시험하세요.</p><a class="guide-link" href="process.html#case">이미지가 뒤섞였을 때의 수정 예시 →</a></div></div>`;
+  }
+
+  function particle(text, closed, open) {
+    const syllable = text.trim().replace(/[\s\p{P}]+$/gu, '').slice(-1).charCodeAt(0);
+    if (syllable < 0xac00 || syllable > 0xd7a3 || Number.isNaN(syllable)) return open;
+    const coda = (syllable - 0xac00) % 28;
+    if (closed === '으로' && coda === 8) return open;
+    return coda ? closed : open;
+  }
+
+  function resolved(group, field, custom) {
+    const value = state[group][field] === '직접 입력' ? state[group][custom] : state[group][field];
+    return value.trim();
+  }
+
+  function sentence(text) {
+    return /[.!?。！？]$/.test(text) ? text : text + '.';
+  }
+
+  function syncPrompts() {
+    const s = state.scene, a = state.assets, r = state.rules;
+    const ref = currentTopic().scene;
+    el('reference-sentence').textContent = `예시 문장 · ${ref.place}에서 ${ref.situation}을 그려줘.`;
+    const style = resolved('scene', 'style', 'customStyle');
+    const mode = state.rules.mode.trim();
+    const val = (text, hint) => text.trim() || '[' + hint + ']';
+    const scene = [
+      `${val(s.problem, '환경 문제')}${particle(s.problem || '문제', '을', '를')} 표현해줘.`,
+      `배경은 ${val(s.place, '장소')}${particle(s.place || '장소', '으로', '로')} 해줘.`,
+      `${val(s.elements, '등장 요소')}${particle(s.elements || '요소', '이', '가')} 등장하게 해줘.`,
+      `${val(s.situation, '나타낼 상황')}${particle(s.situation || '상황', '을', '를')} 표현해줘.`,
+      `${val(style, '그림체')} 스타일로 만들어줘.`,
+      `장면의 색과 분위기는 ${val(s.mood, '색감과 분위기')}${particle(s.mood || '분위기', '으로', '로')} 표현해줘.`,
+      `화면은 ${val(s.composition, '화면 구성')}${particle(s.composition || '구성', '으로', '로')} 구성해줘.`
+    ];
+    const groups = new Map();
+    for (const [type, label] of assetTypes) {
+      const name = imageInfo[type]?.name;
+      if (!name) continue;
+      const id = name.normalize('NFC').toLowerCase();
+      if (!groups.has(id)) groups.set(id, { name, labels: [] });
+      groups.get(id).labels.push(label);
+    }
+    const warnings = [...groups.values()].filter(g => g.labels.length > 1).map(g => `파일명 확인 · ${g.name} — ${g.labels.join(' / ')}. 다른 파일이면 이름을 바꾸고 다시 선택하세요.`);
+    el('duplicate-files').textContent = warnings.join(' ');
+    const rules = [
+      ...warnings,
+      `${val(r.objective, '환경 문제')}${particle(r.objective || '문제', '을', '를')} 해결하는 게임을 만들어줘.`,
+      `${val(mode, '게임 방식')}${particle(mode || '방식', '으로', '로')} 만들어줘.`,
+      `플레이어는 ${val(r.character, '캐릭터')}${particle(r.character || '캐릭터', '을', '를')} 조종해.`,
+      `${val(r.control, '조작 방법')}${particle(r.control || '방법', '을', '를')} 이용해 조종해.`,
+      sentence(val(r.score, '어떤 행동을 하면 몇 점을 얻는지')),
+      sentence(val(r.fail, '어떤 조건에서 게임이 종료되는지')),
+      sentence(val(r.win, '어떤 조건에서 승리하고 환경이 어떻게 달라지는지')),
+      '내가 첨부한 이미지들을 활용해줘.', 'HTML 웹게임으로 만들어줘.',
+      '먼저 아래 파일명과 실제 그림을 대조하고 역할표를 보여줘. 역할이 비어 있거나 그림과 맞지 않으면 코드를 쓰기 전에 내게 물어봐. 참고용 첫 장면은 게임에 배치하지 마.',
+      ...assetTypes.map(([type, title]) => `${title} → ${imageInfo[type]?.name || '[내 파일 미선택 · 새 파일 선택 필요]'}${a[type].trim() ? ' · ' + a[type].trim() : ''}${imageInfo[type]?.transparency ? ' · ' + imageInfo[type].transparency : ''}`),
+      '배경은 전체 화면에, 플레이어는 조종하는 물체 하나에만 써줘. 아이템 모음은 물체별 원본 영역을 잘라 각각 그려줘. 어느 칸이 어떤 역할인지 불분명하면 먼저 확인해줘.',
+      '더블클릭(file://)으로 실행할 수 있게 만들어줘. 캐릭터와 아이템은 실제 투명 PNG를 원래 밝기로 그려줘(source-over, globalAlpha=1). 체크무늬나 흰 배경이 그림에 들어 있으면 교체할 파일을 알려줘. getImageData로 배경을 지우거나 multiply로 어둡게 합성하지 마. 파일이 없으면 누락된 파일명을 표시해줘.',
+      '첨부한 이미지의 원래 파일명을 그대로 사용하고 game.html과 같은 폴더에서 불러오게 해줘.',
+      'CSS와 JavaScript를 game.html 안에 넣고, 완성된 HTML 전체를 코드 블록 하나로 보여줘.'
+    ];
+    const issue = state.fix.issue.trim(), wish = state.fix.wish.trim();
+    const outputs = {
+      scene: scene.join('\n'), rules: rules.join('\n'),
+      back: `기존 그림체를 유지하고, 캐릭터가 없는 ${val(a.back, '장소')} 장면을 게임 배경으로 만들어줘. 가로 16:9 비율로 제작해줘.`,
+      player: `플레이어가 조종할 ${val(a.player, '캐릭터')}${particle(a.player || '캐릭터', '을', '를')} 한 개만 만들어줘. 기존 그림체를 유지하고 몸 전체가 보이게 해줘. 바깥 여백은 알파값 0인 투명 PNG로 저장해줘. 체크무늬, 흰 바탕, 빛 번짐과 글자는 그리지 마.`,
+      items: `게임에 등장할 ${val(a.items, '장애물 또는 아이템')}${particle(a.items || '아이템', '을', '를')} 만들어줘. 기존 그림체를 유지하고 같은 폭의 가로 칸마다 물체 하나씩, 적은 순서대로 배치해줘. 경계를 넘지 않게 여백을 두고, 칸 구분선·글자·체크무늬 없이 바깥 여백은 알파값 0인 투명 PNG로 저장해줘.`,
+      clean: `기존 배경의 구도와 그림체를 유지하면서 환경 문제가 해결된 깨끗한 모습을 만들어줘. ${val(a.clean, '해결 후의 모습')}${particle(a.clean || '모습', '을', '를')} 보여줘.`,
+      fix: `현재 게임에서 다음 문제를 발견했어.\n${val(issue, '문제점')}\n다음 내용을 반영해서 수정해줘.\n${val(wish, '원하는 방향')}\n기존에 정상적으로 작동하는 기능은 유지해줘.`
+    };
+    for (const [id, text] of Object.entries(outputs)) el('output-' + id).textContent = text;
+  }
+
+  function syncProgress() {
+    const s = state.scene, r = state.rules;
+    const complete = values => values.filter(value => typeof value === 'string' ? value.trim() : value).length / values.length;
+    const progress = [
+      complete([s.problem, s.place, s.elements, s.situation, resolved('scene', 'style', 'customStyle'), s.mood, s.composition]),
+      complete(Object.values(state.assets)),
+      complete([r.objective, state.rules.mode.trim(), r.character, r.control, r.score, r.fail, r.win]),
+      Number(state.gallery), complete(state.checks)
+    ];
+    const percent = Math.round(progress.reduce((total, stage) => total + stage, 0) * 100 / progress.length);
+    const value = el('progressValue'), bar = el('progressBar');
+    if (value) value.textContent = percent + '%';
+    if (bar) {
+      bar.style.width = percent + '%';
+      const meter = bar.closest('[role="progressbar"]');
+      if (meter) meter.setAttribute('aria-valuenow', percent);
+    }
+    progress.forEach((fraction, i) => {
+      const number = Math.round(fraction * 100);
+      const section = el('step' + (i + 1));
+      if (section) section.dataset.percent = String(number);
+      document.querySelectorAll(`[data-step-progress="${i + 1}"]`).forEach(node => { node.textContent = number + '%'; });
+    });
+    el('check-count').textContent = state.checks.filter(Boolean).length + ' / ' + checks.length;
+  }
+
+  function render() {
+    renderScene();
+    renderAssets();
+    renderRules();
+    renderGallery();
+    renderTest();
+    refreshExampleArt();
+    syncPrompts();
+    syncProgress();
+    showSaveState();
+  }
+
+  function syncImage(type) {
+    const hasImage = Boolean(previews[type]), src = previews[type] || exampleImage(currentTopic(), type);
+    const img = el('asset-img-' + type);
+    img.hidden = !hasImage;
+    img.src = src;
+    const reference = el("reference-img-" + type);
+    reference.src = exampleImage(currentTopic(), type);
+    reference.alt = currentTopic().assets[type];
+    el("reference-text-" + type).textContent = reference.alt;
+    img.alt = hasImage ? assetTypes.find(([name]) => name === type)[1] + ' · 내가 선택한 이미지' : currentTopic().assets[type];
+    img.classList.toggle('uploaded', hasImage);
+    const info = el('asset-file-' + type);
+    info.hidden = !hasImage;
+    info.textContent = imageInfo[type]
+      ? [imageInfo[type].name, imageInfo[type].transparency].filter(Boolean).join(' · ')
+      : '파일명을 기록하려면 원본을 다시 선택하세요.';
+    el('remove-' + type).hidden = !hasImage;
+    const comparison = el('compare-' + type);
+    if (comparison) { comparison.src = src; comparison.alt = img.alt;
+      comparison.nextElementSibling.textContent = (type === 'back' ? '해결 전 · ' : '해결 후 · ') + (hasImage ? '내 이미지 · ' + (imageInfo[type]?.name || '파일명 미기록') : '참고 예시 · 내 파일 미선택'); }
+  }
+
+  function refreshExampleArt() {
+    const topic = currentTopic();
+    el('example-topic').value = topic.id;
+    el('rules-reference').textContent = [topic.rules.mode, topic.rules.character + ' 조종', topic.rules.control, topic.rules.score, topic.rules.fail, topic.rules.win].join('\n');
+    for (const img of document.querySelectorAll('[data-example-scene]')) {
+      img.src = exampleImage(topic, 'scene');
+      img.alt = topic.action;
+    }
+    for (const caption of document.querySelectorAll('[data-example-caption]')) caption.textContent = topic.game + ' · 장면 예시';
+    for (const img of document.querySelectorAll('[data-style-art]')) {
+      img.src = exampleImage(topic, img.dataset.styleArt);
+      img.alt = topic.game + ' · ' + img.closest('label').querySelector('input').value;
+    }
+    for (const input of document.querySelectorAll('input[data-group][data-field]')) {
+      const hint = topic[input.dataset.group]?.[input.dataset.field];
+      if (hint) input.placeholder = '예: ' + hint;
+    }
+    const hero = document.querySelector('.game-screen img');
+    hero.src = topic.id === 'ocean' ? 'assets/hero.webp' : exampleImage(topic,'scene');
+    hero.alt = topic.action;
+    el('hero-game-name').textContent = topic.game;
+    for (const [type] of assetTypes) syncImage(type);
+    for (const link of document.querySelectorAll('a[href^="process.html"]')) {
+      const url = new URL(link.href);
+      if (topic.id === 'ocean') url.searchParams.delete('topic');
+      else url.searchParams.set('topic', topic.id);
+      link.href = 'process.html' + url.search + url.hash;
+    }
+  }
+
+  function setTopic(id) {
+    if (id === state.topicId) return;
+    state.topicId = id;
+  }
+
+  function selectExampleTopic(id) {
+    setTopic(id);
+    refreshExampleArt();
+    syncPrompts();
+    save();
+  }
+
+  function clearImage(type) {
+    uploadVersions[type] = (uploadVersions[type] || 0) + 1;
+    delete previews[type];
+    delete imageInfo[type];
+    try { localStorage.removeItem(assetImageKey(type)); }
+    catch { saveFailed = true; }
+    syncImage(type);
+    syncPrompts();
+  }
+
+  async function upload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const type = input.dataset.upload;
+    input.value = '';
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
+      toast('PNG, JPG, WebP 또는 GIF 이미지를 선택하세요.');
+      return;
+    }
+    const version = uploadVersions[type] = (uploadVersions[type] || 0) + 1;
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = reject;
+        image.src = url;
+      });
+      if (uploadVersions[type] !== version) return;
+      const ratio = Math.min(1, 960 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      let transparency = '';
+      if (type === 'player' || type === 'items') {
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let hasClearPixel = false;
+        for (let i = 3; i < pixels.length; i += 4) {
+          if (pixels[i] === 0) { hasClearPixel = true; break; }
+        }
+        transparency = hasClearPixel ? '미리보기에서 투명 픽셀 확인 · 가장자리도 확인하세요'
+          : '미리보기에 완전히 투명한 픽셀이 없어요. 배경을 제거한 PNG로 교체하세요.';
+      }
+      imageInfo[type] = { name: file.name, transparency };
+      previews[type] = canvas.toDataURL('image/webp', .78);
+      syncImage(type);
+      syncPrompts();
+      try {
+        localStorage.setItem(assetImageKey(type), JSON.stringify({ src: previews[type], ...imageInfo[type] }));
+        toast('이미지 미리보기를 이 기기에 저장했어요.');
+      } catch {
+        toast('이미지를 표시했어요. 저장 공간이 부족해 새로 열면 이전 상태가 보일 수 있어요.');
+      }
+    } catch {
+      if (uploadVersions[type] === version) toast('이미지를 읽지 못했어요. 다른 파일을 선택하세요.');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  const hasText = group => Object.values(group).some(value => value.trim());
+  function applyTopic(topic) {
+    const hasFiles = Object.keys(previews).length > 0;
+    if ((hasFiles || [state.scene, state.assets, state.rules].some(hasText)) &&
+        !confirm('1~3단계를 선택한 예시로 채울까요? 기존 파일 연결을 해제합니다. 적용 후에는 새 파일을 선택하세요.')) return;
+    for (const [type] of assetTypes) clearImage(type);
+    const blank = initial();
+    setTopic(topic.id);
+    state.scene = { ...blank.scene, ...topic.scene };
+    state.assets = { ...blank.assets, ...topic.assets };
+    state.rules = { ...blank.rules, ...topic.rules };
+    state.gallery = true;
+    save();
+    render();
+    location.hash = 'step1';
+    el('step1').scrollIntoView();
+    el('scene-problem').focus({ preventScroll: true });
+    toast('예시를 적용했어요. 2단계에서 새 파일을 선택하세요.');
+  }
+
+  function resetAll() {
+    if (!confirm('작성한 내용, 선택한 이미지, 체크리스트를 이 기기에서 모두 지울까요?')) return;
+    try {
+      for (const topic of topics) for (const [type] of assetTypes) localStorage.removeItem(assetImageKey(type, topic.id));
+    } catch { saveFailed = true; }
+    state = initial();
+    loadTopicImages();
+    save();
+    render();
+    toast('모든 학습 내용을 초기화했어요.');
+  }
+
+  function onInput(event) {
+    const target = event.target;
+    const { group, field: name, check } = target.dataset;
+    if (group && name) {
+      state[group][name] = target.value;
+      if (name === 'style') {
+        el(group + '-custom-wrap').hidden = target.value !== '직접 입력';
+        if (name === 'style') {
+          document.querySelectorAll('.style-option').forEach(label =>
+            label.classList.toggle('is-selected', label.querySelector('input').checked));
+        }
+      }
+    } else if (check !== undefined) {
+      state.checks[Number(check)] = target.checked;
+    } else if ('gallery' in target.dataset) {
+      state.gallery = target.checked;
+    } else return;
+    syncPrompts();
+    syncProgress();
+    save();
+  }
+
+  document.body.insertAdjacentHTML('beforeend', '<div class="toast" id="labToast" role="status" aria-live="polite" hidden></div>');
+  document.addEventListener('input', onInput);
+  document.addEventListener('change', event => {
+    if (event.target.id === 'genre-choice') {
+      if (event.target.value) { el('rules-mode').value = event.target.value; el('rules-mode').dispatchEvent(new Event('input', { bubbles: true })); }
+      event.target.value = '';
+      el('rules-mode').focus();
+    }
+    if (event.target.id === 'example-topic') selectExampleTopic(event.target.value);
+    if (event.target.matches('input[data-upload]')) upload(event.target);
+  });
+  document.addEventListener('click', event => {
+    const source = event.target.closest('[data-action],#resetAll');
+    if (!source) return;
+    if (source.id === 'resetAll') { resetAll(); return; }
+    const { action, value } = source.dataset;
+    if (action === 'copy') { window.copyPromptText(el('output-' + value), toast); return; }
+    if (action === 'topic') { applyTopic(topics.find(topic => topic.id === value)); return; }
+    if (action === 'remove-image') { clearImage(value); toast('기본 예시 이미지로 돌렸어요.'); return; }
+    if (action !== 'example' && action !== 'scene-reset') return;
+    const message = action === 'example' ? `현재 장면 설명을 ${currentTopic().title} 예시로 바꿀까요?` : '1단계의 장면 설명을 지울까요?';
+    if (hasText(state.scene) && !confirm(message)) return;
+    state.scene = initial().scene;
+    if (action === 'example') Object.assign(state.scene, currentTopic().scene);
+    renderScene();
+    document.querySelector(`#work1 [data-action="${action}"]`).focus({ preventScroll: true });
+    syncPrompts();
+    syncProgress();
+    save();
+    toast(action === 'example' ? currentTopic().title + ' 장면 예시를 불러왔어요.' : '1단계 입력을 초기화했어요.');
+  });
+  render();
+})();
