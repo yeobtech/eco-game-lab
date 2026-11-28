@@ -1,0 +1,54 @@
+@font-face{font-family:School;src:url("../fonts/PretendardVariable.woff2")}
+*{box-sizing:border-box}body{--accent:#216447;--ink:#17392d;background:#edf2ec;color:var(--ink);margin:0;font:16px/1.5 School,"Malgun Gothic",sans-serif;word-break:keep-all}
+body.air{--accent:#305876;--ink:#19364b;background:#e8eff2}body.river{--accent:#116973;--ink:#173c41;background:#e8f2ef}body.recycle{--accent:#855422;--ink:#483920;background:#f5efe4}
+main{width:min(100%,980px);margin:auto;padding:clamp(10px,3vw,30px)}
+header{padding:clamp(18px,4vw,36px);border-radius:16px;background:linear-gradient(90deg,#102623f2,#102623aa 64%,#10262333),var(--scene) center/cover;color:white}
+header span{font-weight:700;color:#e3f4bf}h1{margin:.25em 0;font-size:clamp(23px,4vw,40px);line-height:1.18}header p{max-width:58ch;margin:.6em 0 0}h2{font-size:20px;margin:.8em 0 .2em}p{margin:.35em 0 .9em}
+.panel,.feedback{background:#fff;border:1px solid #cad4cb;border-radius:14px;padding:clamp(13px,2.7vw,25px);margin:12px 0}.stats,.bar,.row,.feedback,.bins{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.stats{font-weight:750;color:var(--accent);gap:8px 22px}.bar,.feedback{justify-content:space-between}.bar{padding-top:15px}.feedback p{margin:0;flex:1;min-width:13ch}
+button{font:inherit;font-weight:650;color:var(--ink);background:white;border:1px solid #9cafa2;border-radius:9px;padding:8px 13px;cursor:pointer;min-height:44px}button:focus-visible{outline:3px solid #e07829;outline-offset:2px}button:disabled{cursor:default;opacity:.6}.primary,button[aria-pressed=true]{color:white;background:var(--accent);border-color:var(--accent)}
+.stations,.plots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stations button,.plots button{display:grid;justify-items:center;gap:4px}.stations img,.plots img{height:55px;width:70px;object-fit:contain}.plots{grid-template-columns:repeat(5,minmax(0,1fr))}.plots button{background:#f6f5e8}.plots small,.stations small{font-size:14px}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:10px;background:#abd9d4;padding:5px;border-radius:10px}.cell{display:grid;place-items:center;position:relative;aspect-ratio:1.16;background:#def2ed;border-radius:4px;font-size:clamp(12px,2vw,17px)}.cell img{width:75%;height:75%;object-fit:contain;position:absolute}.cell .boat{width:100%;height:100%;filter:drop-shadow(1px 2px 2px #073f48)}.route-layout,.workbench{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}.route{padding:12px;border:1px dashed #88a5a0;min-height:54px;margin:14px 0;letter-spacing:.15em;overflow-wrap:anywhere}
+.workbench{align-items:center}.item-image{background:#f5f1df;border-radius:12px;display:grid;place-items:center;margin-top:12px;min-height:150px}.item-image img{width:130px;height:130px;object-fit:contain}.bins button{border-bottom:5px solid var(--accent)}.workbench>div+div{padding-left:1em}
+@media(max-width:650px){.route-layout,.workbench{grid-template-columns:1fr;gap:0}.workbench>div+div{padding:0}.plots{grid-template-columns:repeat(3,minmax(0,1fr))}.stations button{padding:6px}.stations img{width:44px}.board{max-width:410px}.panel{margin:8px 0}}
+
+.air .stations { background: linear-gradient(#163a5294,#163a52c7),url("air/해결전배경.webp") center/cover; padding:16px; border-radius:12px; }
+.air .stations button { border-top:5px solid #dc974f; }
+.air .stations button[aria-pressed=true] { border-color:#9edac1; }
+.forest .plots { background:linear-gradient(#2e42237a,#183123a8),url("forest/해결전배경.webp") center/cover; padding:18px 10px; border-radius:12px; }
+.forest .plots button>span { min-height:55px; font-size:36px; display:grid;place-items:center; }
+.forest .plots button:disabled { opacity:.9; }
+.river .cell { background:repeating-linear-gradient(155deg,#e1f4ed 0 12px,#d9eee8 13px 14px,#e1f4ed 15px 28px); }
+.recycle #sample {width:85%;height:160px;}
+.recycle .bins button:nth-child(1){border-color:#6686ac}.recycle .bins button:nth-child(2){border-color:#ce9a40}.recycle .bins button:nth-child(3){border-color:#588757}
+@media(max-width:480px){.air .stations{padding:8px;gap:4px}.stations small{font-size:12px}.forest .plots{padding:8px}}
+
+.air { --scene: url("air/해결전배경.webp"); }
+.air.restored { --scene: url("air/해결후배경.webp"); }
+
+.forest { --scene: url("forest/해결전배경.webp"); }
+.forest.restored { --scene: url("forest/해결후배경.webp"); }
+
+.river { --scene: url("river/해결전배경.webp"); }
+.river.restored { --scene: url("river/해결후배경.webp"); }
+
+.recycle { --scene: url("recycle/해결전배경.webp"); }
+.recycle.restored { --scene: url("recycle/해결후배경.webp"); }
+
+.map{position:relative;margin-top:10px}.map .board{margin:0;max-width:none;padding:0;gap:0;border:0}
+.map .cell{border:2px solid #abd9d4}.route-boat{position:absolute;top:0;left:0;width:20%;height:25%;object-fit:contain;pointer-events:none;transition:transform .27s ease-in-out;filter:drop-shadow(0 2px 2px #163e44)}
+@media(prefers-reduced-motion:reduce){.route-boat{transition:none}}
+
+.air .load-meter{display:block;width:90%;height:7px;border-radius:5px;background:linear-gradient(to right,#ea9a4f var(--load),#dfe8e7 var(--load))}
+.air [aria-pressed=true] .load-meter{background:#83cdaf}
+.forest .plots{position:relative;display:block;height:clamp(300px,38vw,375px);background:linear-gradient(#4b3a2015,#34532944),url("forest/해결전배경.webp") center/cover}
+.forest.restored .plots{background-image:linear-gradient(#164c2a12,#164c2a44),url("forest/해결후배경.webp")}
+.forest .plots button{position:absolute;transform:translate(-50%,-50%);gap:0;width:25%;padding:5px 3px 7px;text-shadow:0 1px #fff7;background:#fff7dae8;border:2px solid #a58951;border-radius:45% 45% 12px 12px;box-shadow:0 5px 0 #49391d80;font-size:14px}
+.forest .plots button>span{min-height:26px;line-height:1.1;font-size:27px}
+.forest .plots img{height:35px}.forest .plots small{font-size:12px}
+.forest .plots button:nth-child(1){left:20%;top:30%}.forest .plots button:nth-child(2){left:49%;top:24%}.forest .plots button:nth-child(3){left:78%;top:32%}
+.forest .plots button:nth-child(4){left:34%;top:72%}.forest .plots button:nth-child(5){left:67%;top:72%}
+.forest .plots [data-stage=tree]{background:#e0f5c6;border-color:#647b40}
+.item-image{position:relative;overflow:hidden;background:repeating-linear-gradient(90deg,#efe8cc 0 32px,#ded4ab 33px 34px);border-bottom:8px solid #8b7755}
+#inspection{position:absolute;right:8px;bottom:8px;background:#fff9ec;color:#67421d;border:1px solid #bea476;border-radius:4px;padding:2px 8px;font-size:13px}
+.recycle .bins button{display:grid;gap:8px;justify-items:center;background:#faf5e8}
+.recycle .bins button:before{content:"";display:block;width:38px;height:6px;background:#524a40;border-radius:20px}

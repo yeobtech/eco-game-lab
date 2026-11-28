@@ -15,12 +15,12 @@
 
   const assetTypes = [
     ['back', '게임 배경', '캐릭터가 움직일 무대를 만들어요.', '어떤 장소인가요?', '쓰레기로 오염된 바닷속'],
-    ['player', '플레이어 캐릭터', '플레이어가 직접 조종할 주인공을 만들어요.', '누구를 조종하나요?', '수거 가방을 멘 바다거북'],
+    ['player', '플레이어 캐릭터', '움직이는 주인공이나 작업을 안내할 인물을 만들어요.', '어떤 인물이 등장하나요?', '수거 가방을 멘 바다거북'],
     ['clean', '환경 문제가 해결된 배경', '플레이어의 행동으로 달라진 모습을 보여 줘요.', '환경이 어떻게 달라졌나요?', '산호와 해초가 보이는 맑은 바다']
   ];
   const checks = [
     '환경 문제의 원인이 잘 드러나는가?', '환경 문제의 해결 방법이 게임에 반영되었는가?',
-    '캐릭터가 정상적으로 움직이는가?', '점수가 정상적으로 올라가는가?',
+    '내가 정한 핵심 조작이 작동하는가?', '행동에 따라 자원·경로·판정 등 정해 둔 결과가 달라지는가?',
     '성공 및 실패 조건이 작동하는가?', '이미지와 게임의 분위기가 잘 어울리는가?',
     '친구들이 쉽게 조작할 수 있는가?', '각 물체를 한 번 조작하면 정해 둔 결과만 한 번 일어나는가?'
   ];
@@ -32,7 +32,7 @@
     scene: { problem: '', place: '', elements: '', situation: '', style: '', customStyle: '', mood: '', composition: '' },
     assets: { back: '', player: '', items: '', clean: '' },
     objects: [newObject(), newObject()],
-    rules: { objective: '', mode: '', customMode: '', character: '', control: '', score: '', fail: '', win: '' },
+    rules: { objective: '', mode: '', design: '', customMode: '', character: '', control: '', score: '', fail: '', win: '' },
     fix: { issue: '', wish: '' }, checks: checks.map(() => false), gallery: false
   });
   let state = initial();
@@ -119,7 +119,7 @@
 
   function field(group, name, label, hint, wide = false, suggestions = false) {
     const id = group + '-' + name;
-    hint = currentTopic()[group]?.[name] || hint;
+    if (group !== 'rules') hint = currentTopic()[group]?.[name] || hint;
     const examples = suggestions ? [...new Set(topics.map(t => t[group][name]))] : [];
     return `<div class="field${wide ? ' field-wide' : ''}"><label for="${id}">${label}</label>
       <input type="text" id="${id}" data-group="${group}" data-field="${name}" value="${escape(state[group][name])}" placeholder="예: ${escape(hint)}"${suggestions ? ` list="${id}-examples"` : ''}>
@@ -210,22 +210,51 @@
       <figure><img id="compare-clean" alt="환경 문제 해결 후" loading="lazy"><figcaption>해결 후 · 복원된 환경</figcaption></figure></div></div>`;
   }
 
+  // The design question follows the student's genre, independently of the reference topic.
+  const genres = [
+    ['2D 횡스크롤 게임', /횡스크롤|러너/, '무엇이 자동으로 움직이고, 언제 피하거나 수거하나요?', '누르고 있는 동안의 이동, 물체의 등장 간격과 접촉 직후 반응을 구현해줘.'],
+    ['장애물 피하기 게임', /피하기|회피/, '위험이 오기 전에 어떤 신호를 주나요?', '위험 예고와 회피할 시간, 피격 뒤 다시 조작하는 순간을 보여줘.'],
+    ['아이템 수집 게임', /수집|수거/, '무엇을 골라 모으고 어디에서 사용하나요?', '수집 대상과 사용처를 구분하고 이미 처리한 물체의 중복 처리를 막아줘.'],
+    ['미로 탈출 게임', /미로/, '어떤 갈림길이나 단서가 출구를 찾게 하나요?', '벽과 통로를 구분하고 시작점에서 출구까지 실제로 도달할 수 있게 해줘.'],
+    ['경로 계획 퍼즐', /퍼즐|경로|항로/, '어떤 규칙과 제한 안에서 풀이를 시도하고 고칠 수 있나요?', '풀 수 있는 판을 만들고 시도 결과, 막힌 이유와 다시 풀기를 제공해줘.'],
+    ['퀴즈 게임', /퀴즈/, '어떤 질문과 그럴듯한 오답을 내고, 답의 이유를 언제 보여주나요?', '선택 전 정답을 숨기고 선택한 뒤 근거를 읽을 시간을 줘.'],
+    ['분류 게임', /분류|선별/, '어떤 단서를 보고 분류하며, 틀린 물건은 어떻게 다시 처리하나요?', '서로 헷갈릴 수 있는 사례와 판정 기준을 보여주고 잘못 분류한 이유를 알려줘.'],
+    ['배치 시뮬레이션', /배치|시뮬레이션/, '어떤 예측 정보를 보고 한정된 장비를 어디에 배치하나요?', '배치 전 예상 결과와 가동 후 실제 변화를 비교할 수 있게 해줘.'],
+    ['자원 경영 게임', /경영|타이쿤/, '무엇이 부족하고 오늘의 선택이 다음 날에 어떤 영향을 주나요?', '자원 보유량과 소모량, 시간이 지나며 달라진 결과를 표시해줘.']
+  ];
+  const customGenre = ['', null, '이 장르에서 가장 중요한 선택과 그 결과는 무엇인가요?', '학생이 정한 핵심 행동과 그 결과를 직접 시험할 수 있게 해줘.'];
+  const playtests = {
+    '2D 횡스크롤 게임': '방향키를 계속 누르고 이동해 보세요. 놓으면 멈추는지, 물체 하나에 여러 번 점수가 붙지 않는지 살펴보세요.',
+    '장애물 피하기 게임': '위험 예고를 본 뒤 피해 보고, 한 번은 일부러 닿아 회복 시간을 비교하세요.',
+    '아이템 수집 게임': '아이템을 줍기 전과 후에 사용처를 방문하고, 한 번 쓴 아이템을 다시 쓸 수 있는지 확인하세요.',
+    '미로 탈출 게임': '막다른 길에서 돌아 나와 출구에 도착해 보세요. 벽을 통과하는 곳이 있나요?',
+    '경로 계획 퍼즐': '막히는 풀이를 먼저 시험하고 한 수를 고쳐 보세요. 처음부터 끝까지 풀리는 경로가 있나요?',
+    '퀴즈 게임': '정답과 오답을 한 번씩 고르세요. 고르기 전 단서가 답을 누설하는지, 고른 뒤 이유를 읽을 수 있는지 보세요.',
+    '분류 게임': '같은 재질이지만 상태가 다른 두 물건을 시험하세요. 잘못 보낸 물건의 수정 방법을 알 수 있나요?',
+    '배치 시뮬레이션': '같은 조건에서 장비 위치만 바꿔 두 번 가동하세요. 예상과 실제 변화가 일치하나요?',
+    '자원 경영 게임': '같은 시작 조건에서 자원을 일찍 쓰거나 아껴 보세요. 며칠 뒤 결과가 어떻게 달라지나요?'
+  };
+  function genreFor(mode) {
+    return genres.find(([, pattern]) => pattern.test(mode)) || customGenre;
+  }
+
   function renderRules() {
     el('work3').innerHTML = `<div class="editor-grid"><div class="form-card"><div class="card-head">${cardTitle('게임 규칙 설계', 'clipboard-list')}</div>
       <div class="fields">${field('rules', 'objective', '게임 목적 · 해결할 문제', '해양 쓰레기')}
-      <div class="field"><label for="genre-choice">장르 목록에서 선택</label><select id="genre-choice"><option value="">직접 입력 또는 장르 선택</option>${['2D 횡스크롤 게임','장애물 피하기 게임','아이템 수집 게임','미로 탈출 게임','퀴즈 게임','분류 게임','타이쿤 게임'].map(g=>`<option>${g}</option>`).join('')}</select></div>
+      <div class="field"><label for="genre-choice">장르 목록에서 선택</label><select id="genre-choice"><option value="">직접 입력 또는 장르 선택</option>${[...genres.map(([name])=>name), '타이쿤 게임'].map(g=>`<option>${g}</option>`).join('')}</select></div>
       ${field('rules', 'mode', '게임 방식', '협동 퍼즐 게임')}
-      ${field('rules', 'character', '캐릭터', '초록 바다거북')}${field('rules', 'control', '조작 방법', '방향키 또는 화면의 화살표 버튼')}
-      ${field('rules', 'score', '점수 획득', '쓰레기를 수거하면 10점을 얻어.', true)}
-      ${field('rules', 'fail', '실패 조건', '장애물에 3번 부딪히면 게임이 종료돼.', true)}
-      ${field('rules', 'win', '성공 조건', '100점을 모으면 바다가 깨끗해지며 승리해.', true)}</div><h3 class="card-title own-rules">내 게임 제작 프롬프트</h3>
+      ${field('rules', 'design', '장르 설계', '내가 정한 규칙과 결과', true)}
+      ${field('rules', 'character', '플레이어 역할', '작품에서 맡을 역할')}${field('rules', 'control', '조작 방법', '방향키 또는 화면의 화살표 버튼')}
+      ${field('rules', 'score', '행동하면 무엇이 달라지나요?', '물의 양, 작업 진척 또는 점수 변화', true)}
+      ${field('rules', 'fail', '실패 또는 다시 시도할 조건', '준비가 덜 되면 이유를 보고 다시 시도해.', true)}
+      ${field('rules', 'win', '성공 조건', '해결할 일을 모두 마치면 복원된 배경을 보여줘.', true)}</div><h3 class="card-title own-rules">내 게임 제작 프롬프트</h3>
       <pre class="prompt-output" id="output-rules" tabindex="0"></pre><div class="tool-row">${button('프롬프트 복사','copy','copy','primary','rules')}<a class="btn btn-outline" href="${gemini}" target="_blank" rel="noopener noreferrer">Gemini 열기</a></div>
       <a class="guide-link" href="#run-guide">그림으로 따라 하기 · 파일 준비부터 게임 실행까지 ↓</a></div>${reference('참고할 게임 규칙 예시', `<figure class="topic-scene"><img data-example-scene alt=""><figcaption data-example-caption></figcaption></figure><p class="prompt-output" id="rules-reference"></p>`)}</div>`;
   }
 
   function renderGallery() {
     const cards = topics.map(topic => `<article class="idea-card"><img class="idea-image" src="assets/${topic.id}.webp" alt="${topic.game} 장면" loading="lazy">
-      <div class="idea-body"><span class="topic-tag">${topic.title}</span><h3>${topic.game}</h3><dl>
+      <div class="idea-body"><span class="topic-tag">${topic.title} · ${topic.rules.mode}</span><h3>${topic.game}</h3><dl>
       <dt>게임 목표</dt><dd>${topic.goal}</dd><dt>핵심 행동</dt><dd>${topic.action}</dd><dt>실제 해결 방법</dt><dd>${topic.solution}</dd></dl>
       <div class="idea-actions"><a class="btn btn-primary" href="${topic.id === 'ocean' ? '바다게임' : 'games/' + topic.id}/game.html" target="_blank" rel="noopener" aria-label="${topic.game} · 게임 해보기 (새 탭)">${icon('play')}게임 해보기</a>
       ${button('이 아이디어로 시작하기', 'topic', 'arrow-up-right', 'outline', topic.id)}</div></div></article>`).join('');
@@ -234,10 +263,10 @@
 
   function renderTest() {
     el('work5').innerHTML = `<div class="editor-grid"><div class="form-card"><div class="card-head">${cardTitle('게임 테스트 체크리스트', 'clipboard-list')}<span id="check-count"></span></div>
-      <ul class="checklist">${checks.map((line, i) => `<li><label><input type="checkbox" data-check="${i}" ${state.checks[i] ? 'checked' : ''}><span>${line}</span></label></li>`).join('')}</ul></div>
+      <p class="genre-test" id="genre-test"></p><ul class="checklist">${checks.map((line, i) => `<li><label><input type="checkbox" data-check="${i}" ${state.checks[i] ? 'checked' : ''}><span>${line}</span></label></li>`).join('')}</ul></div>
       <div class="preview-card"><div class="card-head">${cardTitle('게임 수정 요청', 'wand-sparkles')}</div>
-      <div class="fields">${field('fix', 'issue', '발견한 문제점', '목표를 달성해도 점수가 그대로인 현상', true)}
-      ${field('fix', 'wish', '원하는 변화', '성공할 때마다 점수가 바로 올라가도록', true)}</div>
+      <div class="fields">${field('fix', 'issue', '발견한 문제점', '같은 물건을 두 번 처리할 수 있어요.', true)}
+      ${field('fix', 'wish', '원하는 변화', '한 번 처리한 물건은 완료로 표시해 주세요.', true)}</div>
       <pre tabindex="0" aria-label="게임 수정 프롬프트" class="prompt-output" id="output-fix"></pre><div class="tool-row">${button('수정 프롬프트 복사', 'copy', 'copy', 'primary', 'fix')}</div>
       <p class="card-note">게임을 만든 Gemini 대화에 붙여 넣고, 바뀐 게임에서 같은 동작을 다시 시험하세요.</p><a class="guide-link" href="process.html#case">이미지가 뒤섞였을 때의 수정 예시 →</a></div></div>`;
   }
@@ -265,6 +294,12 @@
     el('reference-sentence').textContent = `예시 문장 · ${ref.place}에서 ${ref.situation}을 그려줘.`;
     const style = resolved('scene', 'style', 'customStyle');
     const mode = state.rules.mode.trim();
+    const [genre, , question, request] = genreFor(mode);
+    const picker = el('genre-choice');
+    picker.value = [...picker.options].some(option => option.value === mode) ? mode : '';
+    el('genre-test').textContent = playtests[genre] || '내가 만든 핵심 규칙을 서로 다른 두 선택으로 시험하고 결과를 비교하세요.';
+    document.querySelector('label[for="rules-design"]').textContent = question;
+    el('rules-design').placeholder = '내 작품에서 정한 방법을 적어 보세요';
     const val = (text, hint) => text.trim() || '[' + hint + ']';
     const scene = [
       `${val(s.problem, '환경 문제')}${particle(s.problem || '문제', '을', '를')} 표현해줘.`,
@@ -289,9 +324,11 @@
       ...warnings,
       `${val(r.objective, '환경 문제')}${particle(r.objective || '문제', '을', '를')} 해결하는 게임을 만들어줘.`,
       `${val(mode, '게임 방식')}${particle(mode || '방식', '으로', '로')} 만들어줘.`,
-      `플레이어는 ${val(r.character, '캐릭터')}${particle(r.character || '캐릭터', '을', '를')} 조종해.`,
-      `${val(r.control, '조작 방법')}${particle(r.control || '방법', '을', '를')} 이용해 조종해.`,
-      sentence(val(r.score, '어떤 행동을 하면 몇 점을 얻는지')),
+      request,
+      ...(r.design.trim() ? [sentence(r.design)] : []),
+      `플레이어 역할은 ‘${val(r.character, '맡을 역할')}’이야.`,
+      `게임 입력 방법은 ‘${val(r.control, '조작 방법')}’이야.`,
+      sentence(val(r.score, '행동에 따라 무엇이 어떻게 변하는지')),
       sentence(val(r.fail, '어떤 조건에서 게임이 종료되는지')),
       sentence(val(r.win, '어떤 조건에서 승리하고 환경이 어떻게 달라지는지')),
       '내가 첨부한 이미지들을 활용해줘.', 'HTML 웹게임으로 만들어줘.',
@@ -307,7 +344,7 @@
     const outputs = {
       scene: scene.join('\n'), rules: rules.join('\n'),
       back: `기존 그림체를 유지하고, 캐릭터가 없는 ${val(a.back, '장소')} 장소의 풍경만 만들어줘. 플레이어와 조작·수거·충돌할 물체는 빼고 빛과 주변 환경으로 문제를 보여줘. 가로 16:9 비율로 제작해줘.`,
-      player: `플레이어가 조종할 ${val(a.player, '캐릭터')}${particle(a.player || '캐릭터', '을', '를')} 한 개만 만들어줘. 기존 그림체를 유지하고 몸 전체가 보이게 해줘. ${alphaRequest}`,
+      player: `게임에서 플레이어 역할을 나타낼 ${val(a.player, '캐릭터')}${particle(a.player || '캐릭터', '을', '를')} 한 개만 만들어줘. 기존 그림체를 유지하고 몸 전체가 보이게 해줘. ${alphaRequest}`,
       clean: `기존 배경의 구도와 그림체를 유지하면서 환경 문제가 해결된 깨끗한 모습을 만들어줘. ${val(a.clean, '해결 후의 모습')}${particle(a.clean || '모습', '을', '를')} 보여줘. 조작할 캐릭터와 게임 물체는 넣지 마.`,
       fix: `현재 게임에서 다음 문제를 발견했어.\n${val(issue, '문제점')}\n다음 내용을 반영해서 수정해줘.\n${val(wish, '원하는 방향')}\n기존에 정상적으로 작동하는 기능은 유지해줘.`
     };
@@ -388,7 +425,7 @@
     const topic = currentTopic();
     el('example-topic').value = topic.id;
     const examples = objectExamples[topic.id];
-    el('rules-reference').textContent = [topic.rules.mode, topic.rules.character + ' 조종', topic.rules.control,
+    el('rules-reference').textContent = [topic.rules.mode, topic.rules.character, topic.rules.control, topic.rules.design,
       ...(topic.id === 'ocean' ? examples.slice(0,2) : examples).map(([name, action, result]) => `${name} → ${action} → ${result}`),
       topic.rules.score, topic.rules.fail, topic.rules.win].join('\n');
     for (const img of document.querySelectorAll('[data-example-scene]')) {
@@ -401,6 +438,7 @@
       img.alt = topic.game + ' · ' + img.closest('label').querySelector('input').value;
     }
     for (const input of document.querySelectorAll('input[data-group][data-field]')) {
+      if (input.dataset.group === 'rules') continue;
       const hint = topic[input.dataset.group]?.[input.dataset.field];
       if (hint) input.placeholder = '예: ' + hint;
     }
@@ -562,7 +600,6 @@
   document.addEventListener('change', event => {
     if (event.target.id === 'genre-choice') {
       if (event.target.value) { el('rules-mode').value = event.target.value; el('rules-mode').dispatchEvent(new Event('input', { bubbles: true })); }
-      event.target.value = '';
       el('rules-mode').focus();
     }
     if (event.target.id === 'example-topic') selectExampleTopic(event.target.value);

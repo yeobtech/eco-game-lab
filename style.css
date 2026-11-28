@@ -373,3 +373,5 @@ html:not(.landing) #home>.hero,html:not(.landing) #home>.journey { display:none;
   .piece-art img { width: 80px; }
   .piece-card details, .piece-card button { grid-column: 1 / -1; }
 }
+
+.genre-test { margin: 0 0 14px; padding: 12px 15px; border-left: 4px solid var(--green); background: #f1f7ec; }

@@ -284,7 +284,8 @@
           <span class="key-hint">오른쪽 키 →</span>
         </button>
       </div>
-      <div id="feedbackBanner" class="feedback-banner">
+      <button type="button" id="nextRound" class="restart-btn" hidden>다음 문제</button>
+      <div role="status" id="feedbackBanner" class="feedback-banner">
         왼쪽(←) 또는 오른쪽(→) 방향키를 누르거나 아래 버튼을 클릭해 아기 북극곰을 이동시키세요!
       </div>
     </div>
@@ -503,6 +504,7 @@
       bear.targetY = 415;
       bear.jumpProgress = 0;
 
+      setFeedback("두 행동을 읽고 하나를 선택하세요.", "");
       questionTextEl.textContent = q.question;
       leftLabelEl.textContent = leftOpt.text;
       rightLabelEl.textContent = rightOpt.text;
@@ -580,17 +582,8 @@
         score += 10;
         correctCount += 1;
         updateHUD();
-        setFeedback(`정답입니다! 안전한 얼음판을 건너 10점을 얻었습니다. (${currentQ.betterChoice})`, "correct");
+        setFeedback(`정답입니다! 안전한 얼음판을 건너 10점을 얻었습니다. ${currentQ.reason}`, "correct");
 
-        setTimeout(() => {
-          if (correctCount >= 5) {
-            triggerVictory();
-          } else {
-            currentIndex++;
-            isAnimating = false;
-            setupRound();
-          }
-        }, 1150);
       } else {
         // 물체 1(갈라진 얼음판) 행동 결과: 얼음이 갈라지고 오답 1회 증가
         wrongCount += 1;
@@ -600,19 +593,23 @@
           reason: currentQ.reason
         });
         updateHUD();
-        setFeedback(`앗! 얼음판이 갈라졌습니다! (오답 ${wrongCount}/2) 더 나은 선택: "${currentQ.betterChoice}"`, "wrong");
+        setFeedback(`앗! 얼음판이 갈라졌습니다! (오답 ${wrongCount}/2) 더 나은 선택: "${currentQ.betterChoice}". ${currentQ.reason}`, "wrong");
 
-        setTimeout(() => {
-          if (wrongCount >= 2) {
-            triggerGameOver();
-          } else {
-            currentIndex++;
-            isAnimating = false;
-            setupRound();
-          }
-        }, 1500);
       }
+      const next = document.getElementById("nextRound");
+      next.textContent = correctCount >= 5 || wrongCount >= 2 ? "결과 보기" : "다음 문제";
+      next.hidden = false;
+      next.focus();
     }
+    document.getElementById("nextRound").onclick = function () {
+      this.hidden = true;
+      if (correctCount >= 5) return triggerVictory();
+      if (wrongCount >= 2) return triggerGameOver();
+      currentIndex++;
+      isAnimating = false;
+      setupRound();
+      btnLeft.focus();
+    };
 
     // 7. 승리 및 게임 종료 화면 처리
     function triggerVictory() {
@@ -708,14 +705,15 @@
       if (!isVictory) {
         ["left", "right"].forEach((side) => {
           const pad = icePads[side];
-          const padImg = pad.isSafe ? images.safeIce : images.crackedIce;
+          const cracked = pad.triggered && !pad.isSafe;
+          const padImg = cracked ? images.crackedIce : images.safeIce;
           const drawX = pad.x - pad.width / 2;
           const drawY = pad.y - pad.height / 2 + pad.crackedOffset;
 
           if (padImg) {
             ctx.drawImage(padImg, drawX, drawY, pad.width, pad.height);
           } else {
-            ctx.fillStyle = pad.isSafe ? "#a8dadc" : "#457b9d";
+            ctx.fillStyle = cracked ? "#457b9d" : "#a8dadc";
             ctx.fillRect(drawX, drawY, pad.width, pad.height);
           }
 
