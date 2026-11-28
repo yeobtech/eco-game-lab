@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>아기 북극곰의 얼음판 건너기 - 지구 온난화 퀴즈</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: #0b192c;
+      color: #ffffff;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .game-wrapper {
+      width: 100%;
+      max-width: 900px;
+      background: #13294b;
+      border: 3px solid #4ea8de;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 상단 상태바 */
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: #0d1f3a;
+      border-bottom: 2px solid #2b5876;
+      font-size: 1.05rem;
+      font-weight: bold;
+    }
+
+    .hud-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-score {
+      color: #ffd166;
+    }
+
+    .badge-progress {
+      color: #80ffdb;
+    }
+
+    .badge-life {
+      color: #ff6b6b;
+    }
+
+    /* 캔버스 영역 */
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #1b3b6f;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 퀴즈 및 선택 버튼 패널 */
+    .quiz-panel {
+      padding: 18px 20px;
+      background: #13294b;
+      border-top: 2px solid #2b5876;
+    }
+
+    .question-box {
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 14px;
+      color: #f1faee;
+      min-height: 1.6em;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .choice-btn {
+      background: linear-gradient(180deg, #1d4e89 0%, #153b69 100%);
+      color: #ffffff;
+      border: 2px solid #56cfe1;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: linear-gradient(180deg, #2563ad 0%, #1b4b85 100%);
+      border-color: #80ffdb;
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .choice-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .key-hint {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.85rem;
+      color: #ffd166;
+    }
+
+    /* 피드백 알림창 */
+    .feedback-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 0.98rem;
+      font-weight: bold;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(13, 31, 58, 0.7);
+      color: #caf0f8;
+    }
+
+    .feedback-correct {
+      background: rgba(6, 214, 160, 0.2);
+      border: 1px solid #06d6a0;
+      color: #80ffdb;
+    }
+
+    .feedback-wrong {
+      background: rgba(239, 71, 111, 0.22);
+      border: 1px solid #ef476f;
+      color: #ffccd5;
+    }
+
+    /* 오버레이 화면 (게임 오버 / 승리 / 이미지 누락 경고) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 20, 38, 0.86);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .overlay.active {
+      display: flex;
+    }
+
+    .overlay h2 {
+      font-size: 1.9rem;
+      margin-bottom: 12px;
+    }
+
+    .overlay p {
+      font-size: 1.05rem;
+      line-height: 1.6;
+      max-width: 640px;
+      margin-bottom: 16px;
+      color: #e0fbfc;
+    }
+
+    .review-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid #4ea8de;
+      border-radius: 10px;
+      padding: 14px 18px;
+      max-width: 660px;
+      width: 100%;
+      margin-bottom: 18px;
+      text-align: left;
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+
+    .review-box strong {
+      color: #ffd166;
+    }
+
+    .restart-btn {
+      background: #06d6a0;
+      color: #073b4c;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 28px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .restart-btn:hover {
+      background: #48cae4;
+      transform: scale(1.03);
+    }
+
+    .missing-alert {
+      background: #590d22;
+      border-top: 2px solid #ff4d6d;
+      color: #ffccd5;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      display: none;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <!-- 상단 정보 표시줄 -->
+    <div class="hud">
+      <div class="hud-item badge-progress">건넌 얼음판: <span id="correctCount">0</span> / 5</div>
+      <div class="hud-item badge-score">점수: <span id="scoreValue">0</span>점</div>
+      <div class="hud-item badge-life">오답 횟수: <span id="wrongCount">0</span> / 2</div>
+    </div>
+
+    <!-- 게임 캔버스 영역 -->
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="900" height="506"></canvas>
+
+      <!-- 승리 / 종료 결과 오버레이 -->
+      <div id="resultOverlay" class="overlay">
+        <h2 id="resultTitle">게임 결과</h2>
+        <p id="resultSummary"></p>
+        <div id="resultReview" class="review-box"></div>
+        <button id="restartBtn" class="restart-btn">다시 도전하기</button>
+      </div>
+    </div>
+
+    <!-- 이미지 로드 실패 시 누락 파일 안내 -->
+    <div id="missingAlert" class="missing-alert"></div>
+
+    <!-- 퀴즈 및 조작 패널 -->
+    <div class="quiz-panel">
+      <div id="questionText" class="question-box">문제를 불러오는 중...</div>
+      <div class="choices">
+        <button id="btnLeft" class="choice-btn" type="button">
+          <span class="key-hint">← 왼쪽 키</span>
+          <span id="leftLabel">선택 1</span>
+        </button>
+        <button id="btnRight" class="choice-btn" type="button">
+          <span id="rightLabel">선택 2</span>
+          <span class="key-hint">오른쪽 키 →</span>
+        </button>
+      </div>
+      <div id="feedbackBanner" class="feedback-banner">
+        왼쪽(←) 또는 오른쪽(→) 방향키를 누르거나 아래 버튼을 클릭해 아기 북극곰을 이동시키세요!
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. 이미지 에셋 정의 (원래 파일명 그대로 같은 폴더에서 로드)
+    const ASSET_FILES = {
+      bgBefore: "해결전배경.webp",
+      bgAfter: "해결후배경.webp",
+      player: "주인공.webp",
+      crackedIce: "갈라진 얼음판.png",
+      safeIce: "안전한 얼음판.png"
+    };
+
+    const images = {};
+    const missingFiles = [];
+    let loadedCount = 0;
+    const totalAssets = Object.keys(ASSET_FILES).length;
+
+    // 2. 지구 온난화 해결 퀴즈 문제 은행 (온실가스를 덜 배출하는 행동 고르기)
+    const QUIZ_BANK = [
+      {
+        question: "문제 1. 가까운 거리를 이동할 때 온실가스를 덜 배출하는 방법은?",
+        options: [
+          { text: "가까운 거리는 걷거나 자전거 타기", isSafe: true },
+          { text: "혼자서 자가용 자동차 타기", isSafe: false }
+        ],
+        betterChoice: "가까운 거리는 걷거나 자전거 타기",
+        reason: "자동차 배기가스는 많은 이산화탄소를 배출하지만, 걷기나 자전거는 화석연료를 쓰지 않아 온실가스가 나오지 않습니다."
+      },
+      {
+        question: "문제 2. 사용하지 않는 방의 전등과 전자제품은 어떻게 할까요?",
+        options: [
+          { text: "언제든 바로 쓰게 켜 두기", isSafe: false },
+          { text: "전등을 끄고 안 쓰는 플러그 뽑기", isSafe: true }
+        ],
+        betterChoice: "전등을 끄고 안 쓰는 플러그 뽑기",
+        reason: "전기를 생산할 때 발전소에서 온실가스가 배출되므로, 불필요한 대기전력과 조명을 끄면 탄소 배출을 크게 줄일 수 있습니다."
+      },
+      {
+        question: "문제 3. 마트나 편의점에서 장을 볼 때 더 좋은 선택은?",
+        options: [
+          { text: "장바구니(에코백) 챙겨가기", isSafe: true },
+          { text: "매번 일회용 비닐봉투 받기", isSafe: false }
+        ],
+        betterChoice: "장바구니(에코백) 챙겨가기",
+        reason: "일회용 비닐봉투를 만들고 소각하는 과정에서 많은 온실가스가 발생합니다. 다회용 장바구니를 쓰면 쓰레기와 탄소를 줄입니다."
+      },
+      {
+        question: "문제 4. 겨울철 실내에서 따뜻하게 지내기 위한 친환경 행동은?",
+        options: [
+          { text: "난방 온도를 최대로 높이고 반팔 입기", isSafe: false },
+          { text: "내복이나 겉옷을 입고 적정 실내온도 지키기", isSafe: true }
+        ],
+        betterChoice: "내복이나 겉옷을 입고 적정 실내온도 지키기",
+        reason: "난방 에너지를 과도하게 쓰면 화석연료 사용이 늘어납니다. 옷을 따뜻하게 입어 난방 온도를 1~2℃ 낮추면 북극 얼음을 지킬 수 있습니다."
+      },
+      {
+        question: "문제 5. 음식을 먹을 때 지구 온난화를 막는 습관은?",
+        options: [
+          { text: "먹을 만큼만 덜어서 남기지 않기", isSafe: true },
+          { text: "음식을 많이 남기고 버리기", isSafe: false }
+        ],
+        betterChoice: "먹을 만큼만 덜어서 남기지 않기",
+        reason: "음식물 쓰레기를 처리하고 운반하는 과정에서도 많은 메탄과 이산화탄소가 배출됩니다."
+      },
+      {
+        question: "문제 6. 밖에서 시원한 물을 마시고 싶을 때 더 나은 선택은?",
+        options: [
+          { text: "일회용 플라스틱 생수병 사 마시기", isSafe: false },
+          { text: "개인 텀블러에 물 담아 다니기", isSafe: true }
+        ],
+        betterChoice: "개인 텀블러에 물 담아 다니기",
+        reason: "플라스틱 병을 생산·운송·폐기하는 전 과정에서 온실가스가 배출되므로 텀블러 사용이 환경에 훨씬 이롭습니다."
+      },
+      {
+        question: "문제 7. 3층 정도의 낮은 층으로 이동할 때 온실가스를 줄이는 방법은?",
+        options: [
+          { text: "계단으로 걸어 올라가기", isSafe: true },
+          { text: "혼자 엘리베이터 타고 올라가기", isSafe: false }
+        ],
+        betterChoice: "계단으로 걸어 올라가기",
+        reason: "엘리베이터 운행에 쓰이는 전기를 아낄 수 있고 건강도 지킬 수 있습니다."
+      }
+    ];
+
+    // 3. 게임 상태 변수
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let questions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let correctCount = 0;
+    let wrongCount = 0;
+    let wrongRecords = []; // 틀린 문제의 더 나은 선택과 이유 기록
+    let isAnimating = false;
+    let isGameOver = false;
+    let isVictory = false;
+
+    // 아기 북극곰 위치 및 애니메이션 상태
+    const bear = {
+      x: 450,
+      y: 385,
+      startX: 450,
+      startY: 385,
+      targetX: 450,
+      targetY: 385,
+      width: 115,
+      height: 115,
+      jumpProgress: 0,
+      facingLeft: false
+    };
+
+    // 좌/우 얼음판 선택지 위치 (물체 1개당 파일 1개 연결)
+    const icePads = {
+      left: { x: 250, y: 315, width: 170, height: 110, isSafe: true, crackedOffset: 0, triggered: false },
+      right: { x: 650, y: 315, width: 170, height: 110, isSafe: false, crackedOffset: 0, triggered: false }
+    };
+
+    // UI 요소
+    const correctCountEl = document.getElementById("correctCount");
+    const scoreValueEl = document.getElementById("scoreValue");
+    const wrongCountEl = document.getElementById("wrongCount");
+    const questionTextEl = document.getElementById("questionText");
+    const btnLeft = document.getElementById("btnLeft");
+    const btnRight = document.getElementById("btnRight");
+    const leftLabelEl = document.getElementById("leftLabel");
+    const rightLabelEl = document.getElementById("rightLabel");
+    const feedbackBannerEl = document.getElementById("feedbackBanner");
+    const resultOverlay = document.getElementById("resultOverlay");
+    const resultTitleEl = document.getElementById("resultTitle");
+    const resultSummaryEl = document.getElementById("resultSummary");
+    const resultReviewEl = document.getElementById("resultReview");
+    const restartBtn = document.getElementById("restartBtn");
+    const missingAlertEl = document.getElementById("missingAlert");
+
+    // 4. 이미지 로딩 처리
+    function loadAssets(callback) {
+      for (const [key, filename] of Object.entries(ASSET_FILES)) {
+        const img = new Image();
+        img.onload = () => {
+          images[key] = img;
+          loadedCount++;
+          if (loadedCount === totalAssets) callback();
+        };
+        img.onerror = () => {
+          missingFiles.push(filename);
+          loadedCount++;
+          if (loadedCount === totalAssets) callback();
+        };
+        img.src = filename;
+      }
+    }
+
+    function showMissingFilesIfAny() {
+      if (missingFiles.length > 0) {
+        missingAlertEl.style.display = "block";
+        missingAlertEl.textContent = `누락되었거나 불러올 수 없는 이미지 파일: ${missingFiles.join(", ")} (game.html과 같은 폴더에 있는지 확인해주세요.)`;
+      }
+    }
+
+    // 5. 문제 섞기 및 초기화
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function initGame() {
+      questions = shuffleArray(QUIZ_BANK);
+      currentIndex = 0;
+      score = 0;
+      correctCount = 0;
+      wrongCount = 0;
+      wrongRecords = [];
+      isAnimating = false;
+      isGameOver = false;
+      isVictory = false;
+
+      resultOverlay.classList.remove("active");
+      setFeedback("왼쪽(←) 또는 오른쪽(→) 방향키를 누르거나 아래 버튼을 클릭해 아기 북극곰을 이동시키세요!", "");
+      setupRound();
+      updateHUD();
+    }
+
+    function setupRound() {
+      if (currentIndex >= questions.length) {
+        questions = questions.concat(shuffleArray(QUIZ_BANK));
+      }
+      const q = questions[currentIndex];
+
+      // 매 라운드마다 좌우 정답 위치를 무작위로 배치
+      const swap = Math.random() < 0.5;
+      const leftOpt = swap ? q.options[1] : q.options[0];
+      const rightOpt = swap ? q.options[0] : q.options[1];
+
+      icePads.left.isSafe = leftOpt.isSafe;
+      icePads.left.crackedOffset = 0;
+      icePads.left.triggered = false;
+
+      icePads.right.isSafe = rightOpt.isSafe;
+      icePads.right.crackedOffset = 0;
+      icePads.right.triggered = false;
+
+      // 북극곰을 시작 위치(아래쪽 출발 얼음 위치)로 복귀
+      bear.x = 450;
+      bear.y = 415;
+      bear.startX = 450;
+      bear.startY = 415;
+      bear.targetX = 450;
+      bear.targetY = 415;
+      bear.jumpProgress = 0;
+
+      questionTextEl.textContent = q.question;
+      leftLabelEl.textContent = leftOpt.text;
+      rightLabelEl.textContent = rightOpt.text;
+
+      btnLeft.disabled = false;
+      btnRight.disabled = false;
+    }
+
+    function updateHUD() {
+      correctCountEl.textContent = correctCount;
+      scoreValueEl.textContent = score;
+      wrongCountEl.textContent = wrongCount;
+    }
+
+    function setFeedback(text, type) {
+      feedbackBannerEl.textContent = text;
+      feedbackBannerEl.className = "feedback-banner";
+      if (type === "correct") feedbackBannerEl.classList.add("feedback-correct");
+      if (type === "wrong") feedbackBannerEl.classList.add("feedback-wrong");
+    }
+
+    // 6. 플레이어 선택 처리 (물체별 지정된 행동 결과 1회만 적용)
+    function handleChoice(side) {
+      if (isAnimating || isGameOver || isVictory) return;
+
+      const selectedPad = icePads[side];
+      if (selectedPad.triggered) return; // 한 물체에 대해 결과 한 번만 적용
+      selectedPad.triggered = true;
+
+      isAnimating = true;
+      btnLeft.disabled = true;
+      btnRight.disabled = true;
+
+      const currentQ = questions[currentIndex];
+      bear.startX = bear.x;
+      bear.startY = bear.y;
+      bear.targetX = selectedPad.x;
+      bear.targetY = selectedPad.y - 22;
+      bear.facingLeft = (side === "left");
+      bear.jumpProgress = 0;
+
+      // 점프 애니메이션 완료 후 판정 적용
+      const jumpDuration = 480;
+      const startTime = performance.now();
+
+      function animateJump(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / jumpDuration, 1);
+        bear.jumpProgress = t;
+
+        // 포물선 이동
+        bear.x = bear.startX + (bear.targetX - bear.startX) * t;
+        const linearY = bear.startY + (bear.targetY - bear.startY) * t;
+        const arcHeight = Math.sin(t * Math.PI) * 75;
+        bear.y = linearY - arcHeight;
+
+        if (!selectedPad.isSafe && t > 0.65) {
+          // 오답인 경우 갈라진 얼음판이 흔들리며 가라앉는 연출
+          selectedPad.crackedOffset = (t - 0.65) * 45;
+        }
+
+        if (t < 1) {
+          requestAnimationFrame(animateJump);
+        } else {
+          applyChoiceResult(selectedPad.isSafe, currentQ);
+        }
+      }
+
+      requestAnimationFrame(animateJump);
+    }
+
+    function applyChoiceResult(isSafe, currentQ) {
+      if (isSafe) {
+        // 물체 2(안전한 얼음판) 행동 결과: 건너가며 10점 추가 & 정답 1 증가
+        score += 10;
+        correctCount += 1;
+        updateHUD();
+        setFeedback(`정답입니다! 안전한 얼음판을 건너 10점을 얻었습니다. (${currentQ.betterChoice})`, "correct");
+
+        setTimeout(() => {
+          if (correctCount >= 5) {
+            triggerVictory();
+          } else {
+            currentIndex++;
+            isAnimating = false;
+            setupRound();
+          }
+        }, 1150);
+      } else {
+        // 물체 1(갈라진 얼음판) 행동 결과: 얼음이 갈라지고 오답 1회 증가
+        wrongCount += 1;
+        wrongRecords.push({
+          question: currentQ.question,
+          betterChoice: currentQ.betterChoice,
+          reason: currentQ.reason
+        });
+        updateHUD();
+        setFeedback(`앗! 얼음판이 갈라졌습니다! (오답 ${wrongCount}/2) 더 나은 선택: "${currentQ.betterChoice}"`, "wrong");
+
+        setTimeout(() => {
+          if (wrongCount >= 2) {
+            triggerGameOver();
+          } else {
+            currentIndex++;
+            isAnimating = false;
+            setupRound();
+          }
+        }, 1500);
+      }
+    }
+
+    // 7. 승리 및 게임 종료 화면 처리
+    function triggerVictory() {
+      isVictory = true;
+      isAnimating = false;
+      // 아기 북극곰을 해결된 넓은 얼음판 중앙에 배치
+      bear.x = 450;
+      bear.y = 335;
+      bear.facingLeft = false;
+
+      resultTitleEl.textContent = "축하합니다! 아기 북극곰이 안전한 얼음판에 도착했어요!";
+      resultTitleEl.style.color = "#80ffdb";
+      resultSummaryEl.textContent = `다섯 문제를 모두 맞혀 총 ${score}점을 획득했습니다. 여러분의 친환경 선택 덕분에 북극 바다가 다시 넓고 단단한 얼음으로 회복되었습니다!`;
+
+      if (wrongRecords.length > 0) {
+        const lastWrong = wrongRecords[wrongRecords.length - 1];
+        resultReviewEl.innerHTML = `<strong>[도전 중 틀렸던 문제 복습]</strong><br>• ${lastWrong.question}<br>• <strong>더 나은 선택:</strong> ${lastWrong.betterChoice}<br>• <strong>이유:</strong> ${lastWrong.reason}`;
+      } else {
+        resultReviewEl.innerHTML = `<strong>[완벽한 환경 지킴이!]</strong><br>단 한 번의 실수도 없이 모든 문제를 맞혔습니다. 일상 속 작은 실천이 북극곰의 터전을 지킵니다.`;
+      }
+
+      resultOverlay.classList.add("active");
+    }
+
+    function triggerGameOver() {
+      isGameOver = true;
+      isAnimating = false;
+
+      resultTitleEl.textContent = "게임 종료! 얼음판이 모두 갈라졌어요";
+      resultTitleEl.style.color = "#ff6b6b";
+      resultSummaryEl.textContent = `틀린 선택이 2번 쌓여 아기 북극곰이 더 이상 건널 수 없게 되었습니다. (최종 점수: ${score}점)`;
+
+      // 틀린 선택들에 대한 더 나은 선택과 이유 안내
+      const reviewHtml = wrongRecords.map((item, idx) => `
+        <div style="margin-bottom: ${idx < wrongRecords.length - 1 ? '10px' : '0'};">
+          <strong>${idx + 1}. ${item.question}</strong><br>
+          • <strong>더 나은 선택:</strong> ${item.betterChoice}<br>
+          • <strong>이유:</strong> ${item.reason}
+        </div>
+      `).join("");
+
+      resultReviewEl.innerHTML = reviewHtml;
+      resultOverlay.classList.add("active");
+    }
+
+    // 8. 캔버스 렌더링 루프 (source-over, globalAlpha = 1 유지)
+    function drawRoundedLabel(text, centerX, centerY, isLeft) {
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+
+      const badgeText = isLeft ? "← 선택" : "선택 →";
+      ctx.font = "bold 15px 'Malgun Gothic', sans-serif";
+      const textWidth = ctx.measureText(badgeText).width;
+      const boxW = textWidth + 24;
+      const boxH = 28;
+      const x = centerX - boxW / 2;
+      const y = centerY - boxH / 2;
+
+      ctx.fillStyle = "rgba(11, 25, 44, 0.82)";
+      ctx.strokeStyle = "#80ffdb";
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      ctx.roundRect(x, y, boxW, boxH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(badgeText, centerX, centerY);
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 배경 그리기: 승리 시 '해결후배경.webp', 진행 중에는 '해결전배경.webp'
+      const currentBg = isVictory ? images.bgAfter : images.bgBefore;
+      if (currentBg) {
+        ctx.drawImage(currentBg, 0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = isVictory ? "#1d4e89" : "#0f2942";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // 승리 화면이 아닐 때만 선택용 얼음판 물체 2개 렌더링
+      if (!isVictory) {
+        ["left", "right"].forEach((side) => {
+          const pad = icePads[side];
+          const padImg = pad.isSafe ? images.safeIce : images.crackedIce;
+          const drawX = pad.x - pad.width / 2;
+          const drawY = pad.y - pad.height / 2 + pad.crackedOffset;
+
+          if (padImg) {
+            ctx.drawImage(padImg, drawX, drawY, pad.width, pad.height);
+          } else {
+            ctx.fillStyle = pad.isSafe ? "#a8dadc" : "#457b9d";
+            ctx.fillRect(drawX, drawY, pad.width, pad.height);
+          }
+
+          drawRoundedLabel("", pad.x, pad.y - pad.height / 2 - 14, side === "left");
+        });
+      }
+
+      // 플레이어 캐릭터(주인공.webp) 그리기 (원본 밝기 그대로, multiply/픽셀조작 없음)
+      if (images.player) {
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+        ctx.translate(bear.x, bear.y);
+        if (bear.facingLeft) {
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(
+          images.player,
+          -bear.width / 2,
+          -bear.height / 2,
+          bear.width,
+          bear.height
+        );
+        ctx.restore();
+      }
+
+      ctx.restore();
+      requestAnimationFrame(render);
+    }
+
+    // 9. 키보드(왼쪽·오른쪽 방향키) 및 화면 버튼 이벤트 연결
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        handleChoice("left");
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        handleChoice("right");
+      }
+    });
+
+    btnLeft.addEventListener("click", () => handleChoice("left"));
+    btnRight.addEventListener("click", () => handleChoice("right"));
+    restartBtn.addEventListener("click", initGame);
+
+    // 10. 게임 시작
+    loadAssets(() => {
+      showMissingFilesIfAny();
+      initGame();
+      requestAnimationFrame(render);
+    });
+  </script>
+</body>
+</html>

@@ -227,7 +227,8 @@
     const cards = topics.map(topic => `<article class="idea-card"><img class="idea-image" src="assets/${topic.id}.webp" alt="${topic.game} 장면" loading="lazy">
       <div class="idea-body"><span class="topic-tag">${topic.title}</span><h3>${topic.game}</h3><dl>
       <dt>게임 목표</dt><dd>${topic.goal}</dd><dt>핵심 행동</dt><dd>${topic.action}</dd><dt>실제 해결 방법</dt><dd>${topic.solution}</dd></dl>
-      ${button('이 아이디어로 시작하기', 'topic', 'arrow-up-right', 'outline', topic.id)}</div></article>`).join('');
+      <div class="idea-actions"><a class="btn btn-primary" href="${topic.id === 'ocean' ? '바다게임' : 'games/' + topic.id}/game.html" target="_blank" rel="noopener" aria-label="${topic.game} · 게임 해보기 (새 탭)">${icon('play')}게임 해보기</a>
+      ${button('이 아이디어로 시작하기', 'topic', 'arrow-up-right', 'outline', topic.id)}</div></div></article>`).join('');
     el('work4').innerHTML = `<div class="gallery-grid">${cards}</div><label class="gallery-check"><input type="checkbox" data-gallery ${state.gallery ? 'checked' : ''}> 아이디어를 살펴봤어요</label>`;
   }
 

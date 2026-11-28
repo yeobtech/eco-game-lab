@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>학교 분리배출 도우미 게임</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: #1e293b;
+      color: #f8fafc;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .game-wrapper {
+      width: 100%;
+      max-width: 900px;
+      background-color: #0f172a;
+      border: 3px solid #334155;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background-color: #1e293b;
+      border-bottom: 2px solid #334155;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .badge {
+      background-color: #0f172a;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid #475569;
+    }
+
+    .score-text {
+      color: #38bdf8;
+    }
+
+    .progress-text {
+      color: #4ade80;
+    }
+
+    .life-text {
+      color: #f87171;
+      letter-spacing: 2px;
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: #000;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding: 16px 20px;
+      background-color: #1e293b;
+      border-top: 2px solid #334155;
+    }
+
+    .bin-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 14px 10px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.15s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .bin-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .bin-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .bin-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .bin-btn span.key-hint {
+      font-size: 13px;
+      font-weight: normal;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .btn-can {
+      background-color: #2563eb;
+    }
+
+    .btn-plastic {
+      background-color: #d97706;
+    }
+
+    .btn-paper {
+      background-color: #16a34a;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      gap: 16px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h1 {
+      font-size: 32px;
+      color: #facc15;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    .overlay p {
+      font-size: 17px;
+      line-height: 1.6;
+      color: #e2e8f0;
+      max-width: 560px;
+    }
+
+    .action-btn {
+      margin-top: 8px;
+      padding: 14px 32px;
+      font-size: 19px;
+      font-weight: bold;
+      color: #0f172a;
+      background-color: #4ade80;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(74, 222, 128, 0.4);
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background-color: #22c55e;
+      transform: scale(1.03);
+    }
+
+    .missing-box {
+      background-color: #450a0a;
+      border: 2px solid #ef4444;
+      color: #fecaca;
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 15px;
+      line-height: 1.5;
+      max-width: 600px;
+    }
+    @media (max-width: 620px) {
+      .hud, .hud-group { flex-wrap: wrap; gap: 6px; }
+      .hud { padding: 8px; font-size: 14px; }
+      .canvas-container:has(.overlay:not(.hidden)) { aspect-ratio: auto; }
+      .canvas-container:has(.overlay:not(.hidden)) canvas { position: absolute; inset: 0; }
+      .overlay { position: relative; padding: 16px; gap: 10px; }
+      .overlay h1 { font-size: 22px; }
+      .overlay p, .bin-btn { font-size: 14px; }
+      .controls { gap: 6px; padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <div class="hud">
+      <div class="hud-group">
+        <div class="badge">점수: <span id="scoreDisplay" class="score-text">0</span>점</div>
+        <div class="badge">분류 성공: <span id="correctDisplay" class="progress-text">0</span> / 10개</div>
+      </div>
+      <div class="badge">남은 기회: <span id="lifeDisplay" class="life-text">♥♥♥</span></div>
+    </div>
+
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+      <div id="overlayScreen" class="overlay">
+        <h1 id="overlayTitle">학교 분리배출 도우미</h1>
+        <p id="overlayDesc">
+          운동장 옆 분리배출 장소에 뒤섞인 재활용품을 올바른 통에 넣어주세요!<br />
+          숫자 <strong>1 · 2 · 3</strong> 키 또는 아래 버튼을 눌러 분류할 수 있습니다.<br />
+          10개를 바르게 분류하면 승리하며, 3번 틀리면 게임이 종료됩니다.
+        </p>
+        <div id="missingFilesBox" class="missing-box" style="display: none;"></div>
+        <button id="startBtn" class="action-btn">게임 시작</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="btnCan" class="bin-btn btn-can" disabled>
+        <span>1. 캔 통 (파랑)</span>
+        <span class="key-hint">키보드 [1]</span>
+      </button>
+      <button id="btnPlastic" class="bin-btn btn-plastic" disabled>
+        <span>2. 플라스틱 통 (노랑)</span>
+        <span class="key-hint">키보드 [2]</span>
+      </button>
+      <button id="btnPaper" class="bin-btn btn-paper" disabled>
+        <span>3. 종이 통 (초록)</span>
+        <span class="key-hint">키보드 [3]</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const correctDisplay = document.getElementById('correctDisplay');
+    const lifeDisplay = document.getElementById('lifeDisplay');
+
+    const overlayScreen = document.getElementById('overlayScreen');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayDesc = document.getElementById('overlayDesc');
+    const missingFilesBox = document.getElementById('missingFilesBox');
+    const startBtn = document.getElementById('startBtn');
+
+    const btnCan = document.getElementById('btnCan');
+    const btnPlastic = document.getElementById('btnPlastic');
+    const btnPaper = document.getElementById('btnPaper');
+
+    // 첨부된 원본 파일명 매핑
+    const IMAGE_FILES = {
+      bgBefore: '해결전배경.webp',
+      bgAfter: '해결후배경.webp',
+      player: '주인공.webp',
+      can: '금속 캔.png',
+      plastic: '플라스틱병.png',
+      paper: '종이 상자.png'
+    };
+
+    const images = {};
+    const missingFiles = [];
+    let loadedCount = 0;
+    const totalFiles = Object.keys(IMAGE_FILES).length;
+
+    // 3개의 물체 정의 (각 물체당 1개의 지정 행동 및 1회 결과 적용)
+    const ITEM_TYPES = [
+      {
+        id: 'can',
+        name: '금속 캔',
+        binName: '캔 통 (1번)',
+        imageKey: 'can',
+        targetX: 355
+      },
+      {
+        id: 'plastic',
+        name: '플라스틱병',
+        binName: '플라스틱 통 (2번)',
+        imageKey: 'plastic',
+        targetX: 480
+      },
+      {
+        id: 'paper',
+        name: '종이 상자',
+        binName: '종이 통 (3번)',
+        imageKey: 'paper',
+        targetX: 605
+      }
+    ];
+
+    // 게임 상태 변수
+    const TARGET_CORRECT = 10;
+    const MAX_MISTAKES = 3;
+
+    let gameState = 'LOADING'; // LOADING, READY, PLAYING, ANIMATING, WIN, GAMEOVER
+    let score = 0;
+    let correctCount = 0;
+    let mistakes = 0;
+
+    let currentItem = null;
+    let lastItemId = null;
+    let isActionLocked = false; // 한 물체당 행동 결과가 한 번만 적용되도록 잠금
+
+    // 캐릭터 위치 및 애니메이션 상태
+    const player = {
+      x: 190,
+      y: 350,
+      targetX: 190,
+      width: 145,
+      height: 175
+    };
+
+    // 피드백 말풍선/알림 상태
+    let feedback = {
+      text: '',
+      subText: '',
+      color: '#ffffff',
+      timer: 0
+    };
+
+    // 날아가는 물체 애니메이션 상태
+    let flyingItem = null;
+
+    // 이미지 비동기 로드
+    function loadAllImages() {
+      for (const [key, filename] of Object.entries(IMAGE_FILES)) {
+        const img = new Image();
+        img.onload = () => {
+          images[key] = img;
+          checkLoadComplete();
+        };
+        img.onerror = () => {
+          missingFiles.push(filename);
+          checkLoadComplete();
+        };
+        img.src = filename;
+      }
+    }
+
+    function checkLoadComplete() {
+      loadedCount++;
+      if (loadedCount === totalFiles) {
+        if (missingFiles.length > 0) {
+          missingFilesBox.style.display = 'block';
+          missingFilesBox.innerHTML =
+            '<strong>누락된 이미지 파일이 있습니다:</strong><br>' +
+            missingFiles.join(', ') +
+            '<br><span style="font-size:13px; color:#fca5a5;">game.html과 같은 폴더에 위 파일들이 있는지 확인해 주세요.</span>';
+        }
+        gameState = 'READY';
+        draw();
+      }
+    }
+
+    function setButtonsEnabled(enabled) {
+      btnCan.disabled = !enabled;
+      btnPlastic.disabled = !enabled;
+      btnPaper.disabled = !enabled;
+    }
+
+    function updateHUD() {
+      scoreDisplay.textContent = score;
+      correctDisplay.textContent = correctCount;
+      const remain = Math.max(0, MAX_MISTAKES - mistakes);
+      lifeDisplay.textContent = '♥'.repeat(remain) + '♡'.repeat(mistakes);
+    }
+
+    function spawnNextItem() {
+      // 연속으로 같은 물건이 너무 자주 나오지 않도록 선택
+      let candidates = ITEM_TYPES;
+      if (lastItemId && ITEM_TYPES.length > 1) {
+        const filtered = ITEM_TYPES.filter(item => item.id !== lastItemId);
+        if (Math.random() < 0.75) {
+          candidates = filtered;
+        }
+      }
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      currentItem = chosen;
+      lastItemId = chosen.id;
+      isActionLocked = false;
+      gameState = 'PLAYING';
+      setButtonsEnabled(true);
+    }
+
+    function startGame() {
+      score = 0;
+      correctCount = 0;
+      mistakes = 0;
+      player.x = 190;
+      player.targetX = 190;
+      flyingItem = null;
+      feedback.timer = 0;
+      lastItemId = null;
+
+      updateHUD();
+      overlayScreen.classList.add('hidden');
+      spawnNextItem();
+    }
+
+    // 분리수거함 선택 처리 (물체마다 지정된 행동 시 결과를 단 1회만 적용)
+    function handleChoice(selectedBinId) {
+      if (gameState !== 'PLAYING' || !currentItem || isActionLocked) {
+        return;
+      }
+
+      // 즉시 잠금하여 중복 입력 방지
+      isActionLocked = true;
+      gameState = 'ANIMATING';
+      setButtonsEnabled(false);
+
+      const binPositions = {
+        can: 355,
+        plastic: 480,
+        paper: 605
+      };
+
+      const targetBinX = binPositions[selectedBinId];
+      // 도우미 캐릭터를 선택한 통 앞쪽으로 이동
+      player.targetX = Math.max(150, Math.min(780, targetBinX - 105));
+
+      const isCorrect = selectedBinId === currentItem.id;
+
+      // 물체가 통으로 날아가는 연출 설정
+      flyingItem = {
+        imageKey: currentItem.imageKey,
+        startX: 190,
+        startY: 220,
+        endX: targetBinX,
+        endY: 270,
+        progress: 0,
+        isCorrect: isCorrect
+      };
+
+      if (isCorrect) {
+        score += 10;
+        correctCount += 1;
+        feedback = {
+          text: `정답! ${currentItem.name} (+10점)`,
+          subText: `${currentItem.binName}에 바르게 넣었습니다.`,
+          color: '#4ade80',
+          timer: 75
+        };
+      } else {
+        mistakes += 1;
+        feedback = {
+          text: `틀렸어요! (${mistakes} / ${MAX_MISTAKES}회 실수)`,
+          subText: `'${currentItem.name}'은(는) [${currentItem.binName}]에 버려야 해요!`,
+          color: '#f87171',
+          timer: 105
+        };
+      }
+
+      updateHUD();
+
+      const resolvedItem = currentItem;
+      currentItem = null;
+
+      // 연출 후 다음 단계 전환
+      setTimeout(() => {
+        flyingItem = null;
+
+        if (correctCount >= TARGET_CORRECT) {
+          finishGame(true);
+        } else if (mistakes >= MAX_MISTAKES) {
+          finishGame(false, resolvedItem);
+        } else {
+          spawnNextItem();
+        }
+      }, isCorrect ? 650 : 1150);
+    }
+
+    function finishGame(isWin, lastWrongItem = null) {
+      gameState = isWin ? 'WIN' : 'GAMEOVER';
+      setButtonsEnabled(false);
+      player.targetX = 190;
+
+      if (isWin) {
+        overlayTitle.textContent = '분리배출 대성공! 승리했습니다!';
+        overlayTitle.style.color = '#4ade80';
+        overlayDesc.innerHTML =
+          `총 <strong>${score}점</strong>으로 10개의 재활용품을 모두 알맞게 분류했습니다!<br>` +
+          `덕분에 학교 분리배출 장소가 깨끗하게 정리되었습니다.`;
+      } else {
+        overlayTitle.textContent = '아쉬워요! 게임 종료';
+        overlayTitle.style.color = '#f87171';
+        const hint = lastWrongItem
+          ? `<br>마지막 물건 <strong>'${lastWrongItem.name}'</strong>의 알맞은 통은 <strong>${lastWrongItem.binName}</strong>입니다.`
+          : '';
+        overlayDesc.innerHTML =
+          `세 번 잘못 분류하여 분리배출 장소가 다시 어질러졌습니다.<br>` +
+          `최종 점수: <strong>${score}점</strong> (성공: ${correctCount}개)${hint}`;
+      }
+
+      startBtn.textContent = '다시 도전하기';
+      // 승리 시 깨끗해진 해결후배경을 감상할 수 있도록 살짝 반투명하게 표시
+      overlayScreen.style.background = isWin
+        ? 'rgba(15, 23, 42, 0.58)'
+        : 'rgba(15, 23, 42, 0.84)';
+      overlayScreen.classList.remove('hidden');
+    }
+
+    // 프레임 업데이트 및 렌더링
+    function update() {
+      // 플레이어 부드러운 이동
+      player.x += (player.targetX - player.x) * 0.18;
+
+      if (flyingItem) {
+        flyingItem.progress = Math.min(1, flyingItem.progress + 0.08);
+      }
+
+      if (feedback.timer > 0) {
+        feedback.timer--;
+      }
+    }
+
+    function draw() {
+      // 원본 밝기 유지 (source-over, globalAlpha = 1)
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. 배경 그리기 (승리 상태면 해결후배경, 그 외에는 해결전배경)
+      const bgImg = gameState === 'WIN' ? images.bgAfter : images.bgBefore;
+      if (bgImg) {
+        ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // 2. 플레이어 캐릭터 그리기 (원본 투명 PNG/WEBP 그대로 출력)
+      if (images.player) {
+        ctx.drawImage(
+          images.player,
+          player.x - player.width / 2,
+          player.y - player.height / 2,
+          player.width,
+          player.height
+        );
+      }
+
+      // 3. 분리수거함 상단 번호 안내 라벨 (배경 장식과 무관한 UI 가이드)
+      if (gameState === 'PLAYING' || gameState === 'ANIMATING') {
+        const binLabels = [
+          { text: '[1] 캔', x: 355, bg: '#2563eb' },
+          { text: '[2] 플라스틱', x: 480, bg: '#d97706' },
+          { text: '[3] 종이', x: 605, bg: '#16a34a' }
+        ];
+
+        binLabels.forEach(label => {
+          ctx.fillStyle = label.bg;
+          roundRect(ctx, label.x - 46, 205, 92, 28, 8, true, false);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 14px Malgun Gothic, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label.text, label.x, 219);
+        });
+      }
+
+      // 4. 현재 분류할 물건 한 개 표시 (화면 좌측 상단 제시 카드)
+      if (currentItem && gameState === 'PLAYING') {
+        // 제시 영역 배경 카드
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 3;
+        roundRect(ctx, 45, 32, 220, 195, 16, true, true);
+
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 15px Malgun Gothic, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('이 물건은 어디에 버릴까요?', 155, 56);
+
+        const itemImg = images[currentItem.imageKey];
+        if (itemImg) {
+          // 비율을 유지하며 원본 밝기로 그리기
+          const maxBox = 110;
+          const scale = Math.min(maxBox / itemImg.width, maxBox / itemImg.height);
+          const drawW = itemImg.width * scale;
+          const drawH = itemImg.height * scale;
+          ctx.drawImage(
+            itemImg,
+            155 - drawW / 2,
+            125 - drawH / 2,
+            drawW,
+            drawH
+          );
+        }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px Malgun Gothic, sans-serif';
+        ctx.fillText(currentItem.name, 155, 202);
+      }
+
+      // 5. 선택 시 통으로 이동하는 물체 애니메이션
+      if (flyingItem && images[flyingItem.imageKey]) {
+        const t = flyingItem.progress;
+        const curX = flyingItem.startX + (flyingItem.endX - flyingItem.startX) * t;
+        const arc = Math.sin(t * Math.PI) * 90;
+        const curY = flyingItem.startY + (flyingItem.endY - flyingItem.startY) * t - arc;
+
+        const itemImg = images[flyingItem.imageKey];
+        const maxBox = 90 * (1 - t * 0.35);
+        const scale = Math.min(maxBox / itemImg.width, maxBox / itemImg.height);
+        const drawW = itemImg.width * scale;
+        const drawH = itemImg.height * scale;
+
+        ctx.drawImage(itemImg, curX - drawW / 2, curY - drawH / 2, drawW, drawH);
+      }
+
+      // 6. 정답/오답 피드백 배너
+      if (feedback.timer > 0) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = feedback.color;
+        ctx.lineWidth = 3;
+        roundRect(ctx, 290, 32, 620, 74, 14, true, true);
+
+        ctx.fillStyle = feedback.color;
+        ctx.font = 'bold 21px Malgun Gothic, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(feedback.text, 600, 58);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 16px Malgun Gothic, sans-serif';
+        ctx.fillText(feedback.subText, 600, 86);
+      }
+    }
+
+    function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + width, y, x + width, y + height, radius);
+      ctx.arcTo(x + width, y + height, x, y + height, radius);
+      ctx.arcTo(x, y + height, x, y, radius);
+      ctx.arcTo(x, y, x + width, y, radius);
+      ctx.closePath();
+      if (fill) ctx.fill();
+      if (stroke) ctx.stroke();
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // 버튼 및 키보드(1, 2, 3) 이벤트 연결
+    btnCan.addEventListener('click', () => handleChoice('can'));
+    btnPlastic.addEventListener('click', () => handleChoice('plastic'));
+    btnPaper.addEventListener('click', () => handleChoice('paper'));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return; // 키를 꾹 누르고 있을 때 중복 실행 방지
+      if (e.key === '1') {
+        handleChoice('can');
+      } else if (e.key === '2') {
+        handleChoice('plastic');
+      } else if (e.key === '3') {
+        handleChoice('paper');
+      }
+    });
+
+    startBtn.addEventListener('click', startGame);
+
+    // 초기화 실행
+    loadAllImages();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
