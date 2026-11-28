@@ -18,6 +18,8 @@ window.copyPromptText = async function (output, toast) {
     catch { /* 수동 복사를 위해 미리보기 텍스트를 선택합니다. */ }
     input.remove();
     if (!copied) {
+      const details = output.closest('details');
+      if (details) details.open = true;
       output.focus();
       const range = document.createRange();
       range.selectNodeContents(output);

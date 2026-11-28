@@ -88,37 +88,46 @@
         </div>
       </div>
     </section>
-    <section class="guide-card" id="items" aria-labelledby="heading-items">
-      <div class="guide-title"><span class="step-badge">과정 3</span>
-        <h2 id="heading-items">주인공과 아이템의 투명 여백 확인하기</h2>
-      </div>
-      <div class="guide-grid">
-        <div>
-          <figure><a href="assets/process/ocean-reference.webp" target="_blank" rel="noopener"><img src="assets/process/ocean-reference.webp" width="1315" height="441" alt="오른쪽 참고 그림은 그림체를 설명할 때 활용해요. 내 파일은 왼쪽 이미지 선택에서 연결해요." loading="lazy"></a>
-            <figcaption>오른쪽 참고 그림은 그림체를 설명할 때 활용해요. 내 파일은 왼쪽 이미지 선택에서 연결해요. · <a href="assets/process/ocean-reference.webp" target="_blank" rel="noopener">크게 보기 ↗</a></figcaption>
-          </figure>
-        </div>
-        <div class="guide-instructions">
-          <p>첫 장면을 참고로 첨부하고, 거북이·페트병·폐그물을 각각 새 요청으로 만들어 파일을 따로 받으세요. 결과는 다운로드 버튼으로 저장한 뒤 워크북에 넣으세요.</p>
-          <div class="guide-prompt">
-            <h3>플레이어 캐릭터</h3>
-            <pre id="prompt-player" class="prompt-output" tabindex="0">작은 수거 가방을 맨 초록 바다거북 한 마리가 오른쪽으로 헤엄치는 옆모습을 그려줘. 기존 그림체를 유지하고 지느러미 끝까지 보여줘. 내려받을 수 있는 RGBA PNG 파일로 내보내줘. 물체 사이와 바깥 여백은 완전히 투명하게(알파 0), 몸체와 밝은 무늬는 원래 색과 불투명도를 유지해줘. 체크무늬·단색 배경·그림자·글자는 그리지 마. 저장한 파일의 투명 픽셀을 검사할 수 있으면 결과를 알려줘. 검사할 수 없으면 “투명도 미확인”, 투명 파일 출력이 불가능하면 그 제한을 알려줘.</pre>
-            <button class="btn btn-soft" type="button" data-copy="prompt-player" aria-label="플레이어 캐릭터 복사">프롬프트 복사</button>
-          </div>
-          <div class="guide-prompt">
-            <h3>페트병 · 수거하면 +10점</h3><img class="solo-sprite" src="assets/objects/bottle.png" alt="페트병">
-            <pre id="prompt-bottle" class="prompt-output" tabindex="0">페트병 한 개만 기존 그림체로 그려줘. 수거하면 +10점에 쓸 그림이야. 다른 물체와 글자는 생략해줘. 바깥 여백은 알파 0인 RGBA PNG 파일로 내보내줘. 체크무늬는 그리지 마. 검사할 수 없으면 투명도 미확인이라고 알려줘.</pre><button class="btn btn-soft" type="button" data-copy="prompt-bottle">페트병 프롬프트 복사</button></div>
-          <div class="guide-prompt">
-            <h3>폐그물 · 닿으면 걸림 +1</h3><img class="solo-sprite" src="assets/objects/net.png" alt="폐그물">
-            <pre id="prompt-net" class="prompt-output" tabindex="0">폐그물 한 개만 기존 그림체로 그려줘. 닿으면 걸림 +1에 쓸 그림이야. 다른 물체와 글자는 생략해줘. 바깥 여백은 알파 0인 RGBA PNG 파일로 내보내줘. 체크무늬는 그리지 마. 검사할 수 없으면 투명도 미확인이라고 알려줘.</pre><button class="btn btn-soft" type="button" data-copy="prompt-net">폐그물 프롬프트 복사</button></div>
-          <div class="guide-prompt">
-            <h3>비닐봉지 · 추가 활동 · 수거하면 +10점</h3><img class="solo-sprite" src="assets/objects/bag.png" alt="비닐봉지">
-            <pre id="prompt-bag" class="prompt-output" tabindex="0">비닐봉지 한 개만 기존 그림체로 그려줘. 추가 활동 · 수거하면 +10점에 쓸 그림이야. 다른 물체와 글자는 생략해줘. 바깥 여백은 알파 0인 RGBA PNG 파일로 내보내줘. 체크무늬는 그리지 마. 검사할 수 없으면 투명도 미확인이라고 알려줘.</pre><button class="btn btn-soft" type="button" data-copy="prompt-bag">비닐봉지 프롬프트 복사</button></div>
-
-        </div>
-      </div>
-      <div class="alpha-guide"><h3>체크무늬가 남았을 때 · 실제 배경 제거 전후</h3><div data-alpha-guide></div></div>
-      <a class="guide-link" href="index.html#step2">워크북 2단계에서 내 그림 확인하기 →</a>
+    <section class="guide-card piece-guide" id="items" aria-labelledby="heading-items">
+      <div class="guide-title"><span class="step-badge">과정 3</span><h2 id="heading-items">배경 위에서 움직일 게임 조각 만들기</h2></div>
+      <p class="piece-intro">앞에서 만든 바다 배경 위로 거북이가 헤엄쳐요. 거북이가 페트병을 먹으면 병만 사라져야 하니까, 움직이거나 사라질 물체는 각각 한 장으로 만들어요.</p>
+      <section class="piece-step"><h3>1. 한 번에 한 물체씩 만들어요</h3>
+        <p>바다거북 게임 예시예요. Gemini에 <b>과정 1의 첫 장면</b>을 그림체 참고용으로 첨부하고, 아래 카드에서 문장을 <b>하나만</b> 복사해 보내세요. 결과를 내려받은 뒤 다음 물체도 같은 방법으로 만들어요.</p>
+        <div class="piece-cards"><article class="piece-card">
+            <div class="piece-art"><img src="바다게임/거북이.png" loading="lazy" alt="거북이 그림"></div>
+            <h4>거북이</h4><p>내가 방향키로 조종해요.</p><code>거북이.png</code>
+            <details><summary>프롬프트 읽기</summary><pre id="prompt-player" class="prompt-output" tabindex="0">작은 수거 가방을 맨 초록 바다거북 한 마리가 오른쪽으로 헤엄치는 옆모습을 그려줘. 기존 그림체를 유지하고 지느러미 끝까지 보여줘. 내려받을 수 있는 RGBA PNG 파일로 내보내줘. 물체 사이와 바깥 여백은 완전히 투명하게(알파 0), 몸체와 밝은 무늬는 원래 색과 불투명도를 유지해줘. 체크무늬·단색 배경·그림자·글자는 그리지 마. 저장한 파일의 투명 픽셀을 검사할 수 있으면 결과를 알려줘. 검사할 수 없으면 “투명도 미확인”, 투명 파일 출력이 불가능하면 그 제한을 알려줘.</pre></details>
+            <button class="btn btn-soft" type="button" data-copy="prompt-player">거북이 문장 복사</button>
+          </article>
+          <article class="piece-card">
+            <div class="piece-art"><img src="assets/objects/bottle.png" loading="lazy" alt="페트병 그림"></div>
+            <h4>페트병</h4><p>거북이가 모으면 10점을 얻어요.</p><code>페트병.png</code>
+            <details><summary>프롬프트 읽기</summary><pre id="prompt-bottle" class="prompt-output" tabindex="0">페트병 한 개만 기존 그림체로 그려줘. 수거하면 +10점에 쓸 그림이야. 다른 물체와 글자는 생략해줘. 바깥 여백은 알파 0인 RGBA PNG 파일로 내보내줘. 체크무늬는 그리지 마. 검사할 수 없으면 투명도 미확인이라고 알려줘.</pre></details>
+            <button class="btn btn-soft" type="button" data-copy="prompt-bottle">페트병 문장 복사</button>
+          </article>
+          <article class="piece-card">
+            <div class="piece-art"><img src="assets/objects/net.png" loading="lazy" alt="폐그물 그림"></div>
+            <h4>폐그물</h4><p>닿으면 걸림이 1회 늘어요.</p><code>폐그물.png</code>
+            <details><summary>프롬프트 읽기</summary><pre id="prompt-net" class="prompt-output" tabindex="0">폐그물 한 개만 기존 그림체로 그려줘. 닿으면 걸림 +1에 쓸 그림이야. 다른 물체와 글자는 생략해줘. 바깥 여백은 알파 0인 RGBA PNG 파일로 내보내줘. 체크무늬는 그리지 마. 검사할 수 없으면 투명도 미확인이라고 알려줘.</pre></details>
+            <button class="btn btn-soft" type="button" data-copy="prompt-net">폐그물 문장 복사</button>
+          </article></div>
+        <details class="piece-extra"><summary>수거물 하나 더 만들기 · 비닐봉지</summary><article class="piece-card">
+            <div class="piece-art"><img src="assets/objects/bag.png" loading="lazy" alt="비닐봉지 그림"></div>
+            <h4>비닐봉지</h4><p>수거물을 하나 더 넣고 싶을 때 만들어요.</p><code>비닐봉지.png</code>
+            <details><summary>프롬프트 읽기</summary><pre id="prompt-bag" class="prompt-output" tabindex="0">비닐봉지 한 개만 기존 그림체로 그려줘. 추가 활동 · 수거하면 +10점에 쓸 그림이야. 다른 물체와 글자는 생략해줘. 바깥 여백은 알파 0인 RGBA PNG 파일로 내보내줘. 체크무늬는 그리지 마. 검사할 수 없으면 투명도 미확인이라고 알려줘.</pre></details>
+            <button class="btn btn-soft" type="button" data-copy="prompt-bag">비닐봉지 문장 복사</button>
+          </article></details>
+      </section>
+      <section class="piece-step"><h3>2. 바탕색으로 투명한지 확인해요</h3>
+        <p>아래는 같은 폐그물의 실제 전후 모습이에요. 배경을 지운 그림에서는 그물코 사이로 분홍색 바탕이 보여요.</p>
+        <div class="piece-check"><figure><img src="assets/alpha-guide/net-before.png" alt="그물코와 바깥에 회색 체크무늬가 남아 있는 원본" loading="lazy"><figcaption>제거 전 · 체크무늬가 남아요</figcaption></figure>
+          <figure><img src="assets/alpha-guide/net-after.png" alt="그물코와 바깥으로 분홍색이 보이는 실제 투명 PNG" loading="lazy"><figcaption>제거 후 · 그물코 사이가 비쳐요</figcaption></figure></div>
+        <details class="alpha-guide"><summary>내 그림에도 체크무늬가 남았어요 · 해결 방법과 복사 문장</summary><div data-alpha-guide></div></details>
+      </section>
+      <section class="piece-step"><h3>3. 워크북에 내 파일을 넣어요</h3>
+        <p><b>워크북 2단계 → 이미지 선택</b>에서 내 컴퓨터에 저장한 파일을 고르세요. 거북이는 <b>플레이어</b>, 페트병과 폐그물은 <b>내 물체</b>에 한 장씩 넣어요. 각 칸에서 <b>미리보기 어두운 바탕</b>을 눌러 물체 둘레와 그물코를 확인하세요. 내 게임에서도 같은 방법으로 역할에 맞는 파일을 넣어요.</p>
+        <a class="btn btn-primary" href="index.html#step2">워크북 2단계 열기 →</a>
+      </section>
     </section>
     <section class="guide-card" id="game" aria-labelledby="heading-game">
       <div class="guide-title"><span class="step-badge">과정 4</span>
