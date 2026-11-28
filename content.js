@@ -17,7 +17,7 @@ window.ECO_TOPICS = [
       composition: "가로 16:9, 거북이의 이동 경로가 보이는 옆면 구도"
     },
     assets: {
-      back: "폐그물이 바위에 걸려 있고 해초 사이로 쓰레기가 떠다니는 얕은 바닷속",
+      back: "탁한 물빛에 햇빛이 흐리게 비치고 해초가 드문 얕은 바다",
       player: "작은 수거 가방을 멘 초록 바다거북",
       items: "수거할 페트병과 비닐봉지, 피해야 하는 폐그물",
       clean: "쓰레기가 사라져 물속으로 햇빛이 들고 해초 사이로 헤엄칠 길이 열린 바다"
@@ -27,7 +27,7 @@ window.ECO_TOPICS = [
       mode: "2D 횡스크롤 게임",
       character: "초록 바다거북",
       control: "방향키 또는 화면의 화살표 버튼",
-      score: "떠다니는 쓰레기를 하나 수거할 때마다 10점을 얻어.",
+      score: "수거 대상으로 정한 물체 하나를 모으면 10점을 얻어.",
       fail: "폐그물에 세 번 걸리면 게임이 종료돼.",
       win: "100점을 모으면 바다가 깨끗해지고 거북이가 집으로 돌아가며 승리해."
     }
@@ -177,7 +177,7 @@ window.ECO_TOPICS = [
       composition: "가로 16:9, 강둑과 하천의 흐름이 보이는 위쪽 구도"
     },
     assets: {
-      back: "작은 다리와 빗물 배출구 주변에 쓰레기가 떠다니는 동네 하천",
+      back: "탁한 물빛의 동네 하천과 작은 다리, 빗물 배출구",
       player: "앞쪽에 수거망이 달린 작은 청소 보트",
       items: "수거할 빈 컵과 과자 포장지, 보호해야 할 민물고기",
       clean: "쓰레기가 걷혀 갈대 사이로 물고기 떼가 다시 지나갈 수 있는 하천"
@@ -194,8 +194,26 @@ window.ECO_TOPICS = [
   }
 ];
 
+// 이름, 행동, 결과, 개별 그림. 해양 예시의 세 번째 물체는 확장 활동입니다.
+const objectExamples = {
+  ocean: [
+    ['페트병', '수거하기', '페트병이 사라지고 10점 추가', 'bottle'],
+    ['폐그물', '피하기', '닿으면 걸림 1회 증가, 점수 유지', 'net'],
+    ['비닐봉지', '수거하기', '비닐봉지가 사라지고 10점 추가', 'bag']
+  ],
+  air: [['필터 부품', '주워 굴뚝에 설치하기', '설치하면 10점 추가', 'filter'], ['먼지 구름', '피하기', '닿으면 충돌 1회 증가', 'dust']],
+  forest: [['묘목', '빈 땅에 심기', '땅에 묘목이 나타남', 'seed'], ['물뿌리개', '심은 땅에 물 주기', '나무가 자라고 10점 추가', 'water']],
+  ice: [['갈라진 얼음판', '틀린 답 고르기', '얼음이 갈라지고 오답 1회 증가', 'crack'], ['안전한 얼음판', '온실가스를 덜 배출하는 답 고르기', '건너가며 10점 추가', 'ice']],
+  recycle: [['금속 캔', '캔 통 고르기', '맞으면 10점 추가', 'can'], ['플라스틱병', '플라스틱 통 고르기', '맞으면 10점 추가', 'plastic'], ['종이 상자', '종이 통 고르기', '맞으면 10점 추가', 'box']],
+  river: [['빈 컵', '건져 올리기', '컵이 사라지고 10점 추가', 'cup'], ['민물고기', '보호하며 피해 가기', '보트가 닿으면 충돌 1회 증가', 'fish'], ['포장지', '건져 올리기', '포장지가 사라지고 10점 추가', 'wrapper']]
+};
+function objectFigures(topic) {
+  return objectExamples[topic.id].map(([name, action, result, art], i) =>
+    `<figure><img loading="lazy" src="assets/objects/${art}.png" alt="${name}"><figcaption><strong>${name}</strong> · ${action}<br>${result}${topic.id === 'ocean' && i === 2 ? ' (추가 활동)' : ''}</figcaption></figure>`).join('');
+}
 // 해양 주제의 기존 파일 경로는 이전 배포본과 동일하게 사용합니다.
 function exampleImage(topic, role) {
+  if (topic.id === 'ocean' && role === 'back') return 'assets/objects/murky.webp';
   if (role === 'scene') return 'assets/' + topic.id + '.webp';
   const folder = topic.id === 'ocean' ? 'assets/' : 'assets/topics/' + topic.id + '/';
   return folder + role + '.webp';

@@ -1,6 +1,8 @@
 'use strict';
 // Small, locally bundled interface icons keep the workbook usable offline.
 const iconPaths = {
+  "plus": "M12 5v14M5 12h14",
+  "x": "m6 6 12 12M18 6 6 18",
   "menu": "M4 6h16M4 12h16M4 18h16",
   "sprout": "M12 21v-8m0 2C5 15 3 11 3 6c5 0 9 2 9 7m0-2c0-5 4-8 9-8 0 5-3 9-9 9",
   "sparkles": "m12 2 2 6 6 2-6 2-2 6-2-6-6-2 6-2z M20 14v6m-3-3h6 M4 2v4M2 4h4",

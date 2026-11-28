@@ -315,3 +315,14 @@ html:not(.landing) #home>.hero,html:not(.landing) #home>.journey { display:none;
 .run-guide li p { margin: 10px 0 0; font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
 .run-guide li p a { color: var(--green); text-decoration: underline; }
 .run-guide kbd { font: inherit; font-size: .9em; padding: 0 3px; border: 1px solid #ccd7ca; border-radius: 3px; background: #f7f8f5; }
+
+.object-editor { margin: 18px 0; }
+.object-card { margin: 12px 0; }
+.object-card .fields { margin: 12px 0; }
+.object-examples { display:grid; gap:12px; }
+.object-examples figure { display:grid; grid-template-columns:88px 1fr; gap:12px; align-items:center; }
+.object-examples img { width:88px; height:74px; object-fit:contain; }
+.object-examples figcaption { font-size:15px; }
+.sprite-preview { object-fit:contain; background:#f5edcf; }
+.sprite-preview.dark-mat { background:#23364c; }
+.solo-sprite { width: 94px; height: 80px; object-fit: contain; }

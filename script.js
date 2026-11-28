@@ -16,19 +16,22 @@
   const assetTypes = [
     ['back', '게임 배경', '캐릭터가 움직일 무대를 만들어요.', '어떤 장소인가요?', '쓰레기로 오염된 바닷속'],
     ['player', '플레이어 캐릭터', '플레이어가 직접 조종할 주인공을 만들어요.', '누구를 조종하나요?', '수거 가방을 멘 바다거북'],
-    ['items', '장애물 및 아이템', '무엇을 모으고 무엇을 피할지 구분해요.', '어떤 물체가 필요한가요?', '페트병, 비닐봉지, 폐그물'],
     ['clean', '환경 문제가 해결된 배경', '플레이어의 행동으로 달라진 모습을 보여 줘요.', '환경이 어떻게 달라졌나요?', '산호와 해초가 보이는 맑은 바다']
   ];
   const checks = [
     '환경 문제의 원인이 잘 드러나는가?', '환경 문제의 해결 방법이 게임에 반영되었는가?',
     '캐릭터가 정상적으로 움직이는가?', '점수가 정상적으로 올라가는가?',
     '성공 및 실패 조건이 작동하는가?', '이미지와 게임의 분위기가 잘 어울리는가?',
-    '친구들이 쉽게 조작할 수 있는가?'
+    '친구들이 쉽게 조작할 수 있는가?', '각 물체를 한 번 조작하면 정해 둔 결과만 한 번 일어나는가?'
   ];
+  function newObject(name = '', action = '', result = '') {
+    return { id: 'obj-' + Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(16).padStart(8, '0')).join(''), name, action, result };
+  }
   const initial = () => ({
     topicId: 'ocean', artworkSlot: 'ocean', legacyImageTopic: 'ocean',
     scene: { problem: '', place: '', elements: '', situation: '', style: '', customStyle: '', mood: '', composition: '' },
     assets: { back: '', player: '', items: '', clean: '' },
+    objects: [newObject(), newObject()],
     rules: { objective: '', mode: '', customMode: '', character: '', control: '', score: '', fail: '', win: '' },
     fix: { issue: '', wish: '' }, checks: checks.map(() => false), gallery: false
   });
@@ -52,11 +55,19 @@
       }
     }
     if (state.rules.mode === "직접 입력") state.rules.mode = state.rules.customMode;
+    if (Array.isArray(saved.objects)) {
+      const seen = new Set();
+      state.objects = saved.objects.filter(o => o && /^obj-[a-z0-9-]+$/.test(o.id) &&
+        !seen.has(o.id) && seen.add(o.id) && ['name','action','result'].every(k => typeof o[k] === 'string'));
+    }
     state.checks = checks.map((_, i) => saved.checks?.[i] === true);
     state.gallery = saved.gallery === true;
   } catch { saveFailed = true; }
+  const artworkRoles = () => [...assetTypes.map(([id, label]) => [id, label]),
+    ...state.objects.map((o,i) => [o.id, `물체 ${i + 1} · ${o.name.trim() || '이름 미입력'}`])];
+  const isObject = type => type.startsWith('obj-');
   function loadTopicImages() {
-    for (const [type] of assetTypes) {
+    for (const [type] of [...artworkRoles(), ['items']]) {
       uploadVersions[type] = (uploadVersions[type] || 0) + 1;
       delete previews[type];
       delete imageInfo[type];
@@ -159,19 +170,41 @@
 
   const alphaRequest = '내려받을 수 있는 RGBA PNG 파일로 내보내줘. 물체 사이와 바깥 여백은 완전히 투명하게(알파 0), 몸체와 밝은 무늬는 원래 색과 불투명도를 유지해줘. 체크무늬·단색 배경·그림자·글자는 그리지 마. 저장한 파일의 투명 픽셀을 검사할 수 있으면 결과를 알려줘. 검사할 수 없으면 “투명도 미확인”, 투명 파일 출력이 불가능하면 그 제한을 알려줘.';
 
-  function renderAssets() {
-    const assetCards = assetTypes.map(([type, title, purpose, label, hint]) => `
-      <article class="asset-card editor-grid">
-      <div class="asset-body"><h3>${title}</h3><p>${purpose}</p><img hidden class="asset-image" id="asset-img-${type}" alt="내 이미지"><p id="asset-file-${type}" class="card-note" hidden></p>
-      ${(type === 'player' || type === 'items') ? `<button hidden class="btn btn-outline" type="button" data-action="preview-background" data-value="${type}" id="preview-bg-${type}" aria-pressed="false">미리보기 어두운 바탕</button>` : ''}
-      ${field('assets', type, label, hint)}
-      <pre tabindex="0" aria-label="${title} 프롬프트" class="prompt-output" id="output-${type}"></pre>
-      <div class="tool-row">${button('프롬프트 복사', 'copy', 'copy', 'soft', type)}
+  function assetControls(type, title) {
+    return `<div class="tool-row">${button('프롬프트 복사', 'copy', 'copy', 'soft', type)}
       <label class="btn btn-outline upload-label">${icon('upload')} 이미지 선택
       <input class="visually-hidden" type="file" aria-label="${title} 이미지 선택" data-upload="${type}" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-      <button type="button" class="btn btn-ghost" id="remove-${type}" data-action="remove-image" data-value="${type}" hidden>내 이미지 해제</button></div>
-      <p class="card-note">Gemini에 처음 제작한 이미지를 함께 첨부하면 그림체를 일관되게 유지하는 데 도움이 됩니다.</p></div>${reference(title + ' 참고 예시', `<img class="asset-image" id="reference-img-${type}" alt=""><p id="reference-text-${type}"></p>`)}</article>`).join('');
-    el('work2').innerHTML = `<p id="duplicate-files" role="status"></p><div class="asset-grid">${assetCards}</div><div class="comparison form-card">
+      <button type="button" class="btn btn-ghost" id="remove-${type}" data-action="remove-image" data-value="${type}" hidden>내 이미지 해제</button></div>`;
+  }
+  function preview(type, transparent) {
+    return `<img hidden class="asset-image ${transparent ? 'sprite-preview' : ''}" id="asset-img-${type}" alt="내 이미지">
+      <p id="asset-file-${type}" class="card-note" hidden></p>
+      ${transparent ? `<button hidden class="btn btn-outline" type="button" data-action="preview-background" data-value="${type}" id="preview-bg-${type}" aria-pressed="false">미리보기 어두운 바탕</button>` : ''}`;
+  }
+  function objectCard(o, i) {
+    const fields = [['name','물체 이름', i === 0 ? '빗방울' : '배수관'], ['action','어떤 행동을 하나요?', i === 0 ? '받기' : '클릭해 회전하기'], ['result','그때 무엇이 달라지나요?', i === 0 ? '물통에 1L 추가' : '물길 방향 변경']];
+    return `<article class="form-card object-card"><div class="card-head"><h4>내 물체 ${i + 1}</h4>
+      ${button('물체 삭제','delete-object','x','ghost',o.id)}</div>
+      <div class="fields">${fields.map(([k,label,hint]) => `<div class="field"><label for="${o.id}-${k}">${label}</label>
+        <input id="${o.id}-${k}" data-object="${o.id}" data-property="${k}" value="${escape(o[k])}" placeholder="예: ${hint}"></div>`).join('')}</div>
+      ${preview(o.id,true)}<pre tabindex="0" class="prompt-output" id="output-${o.id}"></pre>${assetControls(o.id, '물체 ' + (i+1))}</article>`;
+  }
+  function renderAssets() {
+    const assetCards = assetTypes.map(([type, title, purpose, label, hint]) => `
+      <article class="asset-card editor-grid"><div class="asset-body"><h3>${title}</h3><p>${purpose}</p>
+      ${preview(type,type === 'player')}${field('assets', type, label, hint)}
+      <pre tabindex="0" aria-label="${title} 프롬프트" class="prompt-output" id="output-${type}"></pre>
+      ${assetControls(type,title)}<p class="card-note">첫 장면을 Gemini에 첨부하면 그림체를 맞출 수 있어요.</p></div>
+      ${reference(title + ' 참고 예시', `<img class="asset-image" id="reference-img-${type}" alt=""><p id="reference-text-${type}"></p>`)}</article>`).join('');
+    const legacy = state.assets.items || previews.items ? `<details class="form-card"><summary>이전 작품의 물체 모음 확인</summary>
+      <p>${escape(state.assets.items)} · ${escape(imageInfo.items?.name || '파일명 미기록')}</p>
+      ${previews.items ? `<img class="asset-image" src="${previews.items}" alt="이전 작품의 물체 모음">` : ''}
+      <p>기존 그림을 참고해 아래에 물체별 파일을 연결하세요. 게임 제작 문장에는 개별 파일이 들어갑니다.</p></details>` : '';
+    const objects = `<section class="object-editor editor-grid"><div><h3>내 게임에 등장할 물체</h3>
+      <p>한 칸에 물체 하나를 쓰세요. 프롬프트를 각각 보내고 내려받은 투명 PNG를 같은 칸에 넣으세요.</p>
+      ${legacy}${state.objects.map(objectCard).join('')}${button('물체 추가','add-object','plus','outline')}</div>
+      ${reference('물체별 행동과 결과 예시','<div id="object-examples" class="object-examples"></div>')}</section>`;
+    el('work2').innerHTML = `<p id="duplicate-files" role="status"></p><div class="asset-grid">${assetCards}</div>${objects}<div class="comparison form-card">
       <div class="card-head">${cardTitle('해결 전후 비교', 'image')}</div><div class="compare-grid">
       <figure><img id="compare-back" alt="환경 문제 해결 전" loading="lazy"><figcaption>해결 전 · 문제가 있는 환경</figcaption></figure>
       <figure><img id="compare-clean" alt="환경 문제 해결 후" loading="lazy"><figcaption>해결 후 · 복원된 환경</figcaption></figure></div></div>`;
@@ -242,7 +275,7 @@
       `화면은 ${val(s.composition, '화면 구성')}${particle(s.composition || '구성', '으로', '로')} 구성해줘.`
     ];
     const groups = new Map();
-    for (const [type, label] of assetTypes) {
+    for (const [type, label] of artworkRoles()) {
       const name = imageInfo[type]?.name;
       if (!name) continue;
       const id = name.normalize('NFC').toLowerCase();
@@ -263,7 +296,8 @@
       '내가 첨부한 이미지들을 활용해줘.', 'HTML 웹게임으로 만들어줘.',
       '먼저 아래 파일명과 실제 그림을 대조하고 역할표를 보여줘. 역할이 비어 있거나 그림과 맞지 않으면 코드를 쓰기 전에 내게 물어봐. 참고용 첫 장면은 게임에 배치하지 마.',
       ...assetTypes.map(([type, title]) => `${title} → ${imageInfo[type]?.name || '[내 파일 미선택 · 새 파일 선택 필요]'}${a[type].trim() ? ' · ' + a[type].trim() : ''}${imageInfo[type]?.transparency ? ' · ' + imageInfo[type].transparency : ''}`),
-      '배경은 전체 화면에, 플레이어는 조종하는 물체 하나에만 써줘. 아이템 모음은 물체별 원본 영역을 잘라 각각 그려줘. 원본에서 물체의 실제 위치를 확인해 역할표에 적어줘. 첨부 순서나 예상 배치만으로 영역을 정하지 마. 어느 물체인지 불분명하면 먼저 확인해줘.',
+      ...state.objects.map((o,i) => `물체 ${i+1} · ${val(o.name,'물체 이름')} → ${imageInfo[o.id]?.name || '[내 파일 미선택]'} → 행동: ${val(o.action,'행동')} → 결과: ${val(o.result,'결과')}${imageInfo[o.id]?.transparency ? ' · ' + imageInfo[o.id].transparency : ''}`),
+      `게임에 쓸 이미지 ${artworkRoles().length}장 중 ${artworkRoles().filter(([id]) => imageInfo[id]?.name).length}장의 파일명이 연결됐어. 각 물체에는 그 물체의 파일 하나를 연결해줘. 배경에 있는 장식은 충돌 판정에서 제외해줘. 물체마다 지정한 행동을 했을 때 그 결과만 한 번 적용해줘.`,
       '더블클릭(file://)으로 실행할 수 있게 만들어줘. 캐릭터와 아이템은 실제 투명 PNG를 원래 밝기로 그려줘(source-over, globalAlpha=1). 투명도는 실제 픽셀 검사가 가능할 때만 확인됐다고 알려줘. 검사할 수 없으면 미확인으로 표시해줘. 워크북에서 불투명 경고가 나왔거나 그림에 체크무늬가 남으면 교체할 파일과 이유를 알려줘. getImageData로 배경을 지우거나 multiply로 어둡게 합성하지 마. 파일이 없으면 누락된 파일명을 표시해줘.',
       '첨부한 이미지의 원래 파일명을 그대로 사용하고 game.html과 같은 폴더에서 불러오게 해줘.',
       'CSS와 JavaScript를 game.html 안에 넣고, 완성된 HTML 전체를 코드 블록 하나로 보여줘.'
@@ -271,12 +305,14 @@
     const issue = state.fix.issue.trim(), wish = state.fix.wish.trim();
     const outputs = {
       scene: scene.join('\n'), rules: rules.join('\n'),
-      back: `기존 그림체를 유지하고, 캐릭터가 없는 ${val(a.back, '장소')} 장면을 게임 배경으로 만들어줘. 가로 16:9 비율로 제작해줘.`,
+      back: `기존 그림체를 유지하고, 캐릭터가 없는 ${val(a.back, '장소')} 장소의 풍경만 만들어줘. 플레이어와 조작·수거·충돌할 물체는 빼고 빛과 주변 환경으로 문제를 보여줘. 가로 16:9 비율로 제작해줘.`,
       player: `플레이어가 조종할 ${val(a.player, '캐릭터')}${particle(a.player || '캐릭터', '을', '를')} 한 개만 만들어줘. 기존 그림체를 유지하고 몸 전체가 보이게 해줘. ${alphaRequest}`,
-      items: `게임에 등장할 ${val(a.items, '장애물 또는 아이템')}${particle(a.items || '아이템', '을', '를')} 만들어줘. 기존 그림체를 유지하고 같은 폭의 가로 칸마다 물체 하나씩, 적은 순서대로 배치해줘. 경계를 넘지 않게 여백을 두고, 칸 구분선은 생략해줘. ${alphaRequest}`,
-      clean: `기존 배경의 구도와 그림체를 유지하면서 환경 문제가 해결된 깨끗한 모습을 만들어줘. ${val(a.clean, '해결 후의 모습')}${particle(a.clean || '모습', '을', '를')} 보여줘.`,
+      clean: `기존 배경의 구도와 그림체를 유지하면서 환경 문제가 해결된 깨끗한 모습을 만들어줘. ${val(a.clean, '해결 후의 모습')}${particle(a.clean || '모습', '을', '를')} 보여줘. 조작할 캐릭터와 게임 물체는 넣지 마.`,
       fix: `현재 게임에서 다음 문제를 발견했어.\n${val(issue, '문제점')}\n다음 내용을 반영해서 수정해줘.\n${val(wish, '원하는 방향')}\n기존에 정상적으로 작동하는 기능은 유지해줘.`
     };
+    for (const o of state.objects) {
+      outputs[o.id] = `게임용 물체 ‘${val(o.name,'물체 이름')}’ 한 개만 그려줘. 게임에서 할 행동은 ‘${val(o.action,'행동')}’, 결과는 ‘${val(o.result,'결과')}’야. 행동이나 결과를 글자나 다른 물체로 그리지 말고 이 물체만 한 파일에 담아줘. 첫 장면과 그림체를 맞춰줘. ${alphaRequest}`;
+    }
     for (const [id, text] of Object.entries(outputs)) el('output-' + id).textContent = text;
   }
 
@@ -285,7 +321,7 @@
     const complete = values => values.filter(value => typeof value === 'string' ? value.trim() : value).length / values.length;
     const progress = [
       complete([s.problem, s.place, s.elements, s.situation, resolved('scene', 'style', 'customStyle'), s.mood, s.composition]),
-      complete(Object.values(state.assets)),
+      complete([...assetTypes.map(([id]) => state.assets[id]), ...state.objects.flatMap(o => [o.name,o.action,o.result])]),
       complete([r.objective, state.rules.mode.trim(), r.character, r.control, r.score, r.fail, r.win]),
       Number(state.gallery), complete(state.checks)
     ];
@@ -319,15 +355,20 @@
   }
 
   function syncImage(type) {
-    const hasImage = Boolean(previews[type]), src = previews[type] || exampleImage(currentTopic(), type);
+    const hasImage = Boolean(previews[type]);
     const img = el('asset-img-' + type);
+    if (!img) return;
+    const src = previews[type] || (isObject(type) ? '' : exampleImage(currentTopic(), type));
     img.hidden = !hasImage;
-    img.src = src;
+    if (src) img.src = src;
+    else img.removeAttribute('src');
     const reference = el("reference-img-" + type);
-    reference.src = exampleImage(currentTopic(), type);
-    reference.alt = currentTopic().assets[type];
-    el("reference-text-" + type).textContent = reference.alt;
-    img.alt = hasImage ? assetTypes.find(([name]) => name === type)[1] + ' · 내가 선택한 이미지' : currentTopic().assets[type];
+    if (reference) {
+      reference.src = exampleImage(currentTopic(), type);
+      reference.alt = currentTopic().assets[type];
+      el("reference-text-" + type).textContent = reference.alt;
+    }
+    img.alt = (artworkRoles().find(([id]) => id === type)?.[1] || '') + ' · 내 이미지';
     img.classList.toggle('uploaded', hasImage);
     const info = el('asset-file-' + type);
     const backgroundButton = el('preview-bg-' + type);
@@ -345,7 +386,10 @@
   function refreshExampleArt() {
     const topic = currentTopic();
     el('example-topic').value = topic.id;
-    el('rules-reference').textContent = [topic.rules.mode, topic.rules.character + ' 조종', topic.rules.control, topic.rules.score, topic.rules.fail, topic.rules.win].join('\n');
+    const examples = objectExamples[topic.id];
+    el('rules-reference').textContent = [topic.rules.mode, topic.rules.character + ' 조종', topic.rules.control,
+      ...(topic.id === 'ocean' ? examples.slice(0,2) : examples).map(([name, action, result]) => `${name} → ${action} → ${result}`),
+      topic.rules.score, topic.rules.fail, topic.rules.win].join('\n');
     for (const img of document.querySelectorAll('[data-example-scene]')) {
       img.src = exampleImage(topic, 'scene');
       img.alt = topic.action;
@@ -363,7 +407,8 @@
     hero.src = topic.id === 'ocean' ? 'assets/hero.webp' : exampleImage(topic,'scene');
     hero.alt = topic.action;
     el('hero-game-name').textContent = topic.game;
-    for (const [type] of assetTypes) syncImage(type);
+    el('object-examples').innerHTML = objectFigures(topic) + (topic.id === 'ocean' ? '<a class="guide-link" target="_blank" rel="noopener" href="바다게임/game.html">거북이를 움직여 두 결과 비교하기 ↗</a>' : '');
+    for (const [type] of artworkRoles()) syncImage(type);
     for (const link of document.querySelectorAll('a[href^="process.html"]')) {
       const url = new URL(link.href);
       if (topic.id === 'ocean') url.searchParams.delete('topic');
@@ -420,7 +465,7 @@
       const ctx = canvas.getContext('2d');
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       let transparency = '';
-      if (type === 'player' || type === 'items') {
+      if (type === 'player' || isObject(type)) {
         const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
         let clearPixels = 0;
         let visiblePixels = 0;
@@ -452,13 +497,16 @@
   const hasText = group => Object.values(group).some(value => value.trim());
   function applyTopic(topic) {
     const hasFiles = Object.keys(previews).length > 0;
-    if ((hasFiles || [state.scene, state.assets, state.rules].some(hasText)) &&
+    if ((hasFiles || state.objects.some(o => o.name || o.action || o.result) || [state.scene, state.assets, state.rules].some(hasText)) &&
         !confirm('1~3단계를 선택한 예시로 채울까요? 기존 파일 연결을 해제합니다. 적용 후에는 새 파일을 선택하세요.')) return;
-    for (const [type] of assetTypes) clearImage(type);
+    for (const [type] of [...artworkRoles(), ['items']]) clearImage(type);
     const blank = initial();
     setTopic(topic.id);
     state.scene = { ...blank.scene, ...topic.scene };
     state.assets = { ...blank.assets, ...topic.assets };
+    state.assets.items = '';
+    const examples = objectExamples[topic.id];
+    state.objects = (topic.id === 'ocean' ? examples.slice(0,2) : examples).map(([name,action,result]) => newObject(name,action,result));
     state.rules = { ...blank.rules, ...topic.rules };
     state.gallery = true;
     save();
@@ -472,7 +520,9 @@
   function resetAll() {
     if (!confirm('작성한 내용, 선택한 이미지, 체크리스트를 이 기기에서 모두 지울까요?')) return;
     try {
-      for (const topic of topics) for (const [type] of assetTypes) localStorage.removeItem(assetImageKey(type, topic.id));
+      for (const type of Object.keys(uploadVersions)) uploadVersions[type]++;
+      for (const k of Object.keys(localStorage)) if (k.startsWith(key + '.image.')) localStorage.removeItem(k);
+      for (const k of Object.keys(previews)) { delete previews[k]; delete imageInfo[k]; }
     } catch { saveFailed = true; }
     state = initial();
     loadTopicImages();
@@ -484,7 +534,10 @@
   function onInput(event) {
     const target = event.target;
     const { group, field: name, check } = target.dataset;
-    if (group && name) {
+    if (target.dataset.object) {
+      const object = state.objects.find(o => o.id === target.dataset.object);
+      object[target.dataset.property] = target.value;
+    } else if (group && name) {
       state[group][name] = target.value;
       if (name === 'style') {
         el(group + '-custom-wrap').hidden = target.value !== '직접 입력';
@@ -519,6 +572,17 @@
     if (!source) return;
     if (source.id === 'resetAll') { resetAll(); return; }
     const { action, value } = source.dataset;
+    if (action === 'add-object' || action === 'delete-object') {
+      const o = state.objects.find(o => o.id === value);
+      if (action === 'delete-object') {
+        if ((o.name || o.action || o.result || previews[value]) && !confirm('이 물체의 설명과 파일 연결을 지울까요?')) return;
+        clearImage(value);
+        state.objects = state.objects.filter(o => o.id !== value);
+      } else state.objects.push(newObject());
+      renderAssets(); refreshExampleArt(); syncPrompts(); syncProgress(); save();
+      (action === 'add-object' ? el(state.objects.at(-1).id + '-name') : document.querySelector('[data-action="add-object"]')).focus();
+      return;
+    }
     if (action === 'preview-background') {
       const dark = source.getAttribute('aria-pressed') !== 'true';
       source.setAttribute('aria-pressed', String(dark));

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>바다거북의 수거 연습</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,"Malgun Gothic",sans-serif;color:#ecfffa;background:#0c3339}main{max-width:890px;margin:auto;padding:18px}h1{font-size:clamp(22px,4vw,34px);margin:0}p{margin:.4em 0}.hud,.controls,.legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hud{justify-content:space-between;background:#0b262f;padding:9px 14px;border-radius:10px 10px 0 0}#sea{position:relative;overflow:hidden;aspect-ratio:16/8.5;background:#275550 url('탁한바다.png') center/cover}#sea.win{background-image:url('맑은바다.png')}.sprite{position:absolute;transform:translate(-50%,-50%);object-fit:contain;height:16%;width:10%}.turtle{width:15%;height:23%}#notice{padding:10px 14px;background:#0b262f;border-radius:0 0 10px 10px;min-height:44px}.legend{margin:10px 0}.legend span{display:flex;align-items:center;gap:4px}.legend img{height:33px;width:35px;object-fit:contain}button{font:inherit;font-weight:700;color:#113d3a;background:#d4f3dc;border:0;border-radius:7px;padding:7px 13px;cursor:pointer}.controls{margin:12px 0}.pad button{min-width:40px;touch-action:none}button:focus-visible,input:focus-visible{outline:3px solid #ffa13f;outline-offset:2px}[hidden]{display:none!important}
+</style></head><body><main><h1>바다거북의 수거 연습</h1><p>방향키나 화면의 화살표를 누르세요. 100점이면 바다가 맑아지고, 폐그물에 세 번 걸리면 연습이 끝나요.</p>
+<div class="legend"><span><img alt="" src="페트병.png">페트병 수거 +10점</span><span><img alt="" src="폐그물.png">폐그물 접촉 · 걸림 +1</span><span id="bag-key" hidden><img alt="" src="비닐봉지.png">비닐봉지 수거 +10점</span></div>
+<div class="hud"><strong id="points">점수 0 / 100</strong><strong id="hits">폐그물 걸림 0 / 3</strong></div>
+<div id="sea" aria-label="거북이와 물체가 있는 바다"><img class="sprite turtle" id="turtle" src="거북이.png" alt="조종하는 거북이"><img class="sprite" id="bottle" src="페트병.png" alt="수거할 페트병"><img class="sprite" id="net" src="폐그물.png" alt="피할 폐그물"><img class="sprite" hidden id="bag" src="비닐봉지.png" alt="수거할 비닐봉지"></div>
+<p id="notice" role="status"></p><div class="controls"><div class="pad" aria-label="거북이 조작"><button data-key="ArrowLeft" aria-label="왼쪽">←</button> <button data-key="ArrowUp" aria-label="위">↑</button> <button data-key="ArrowDown" aria-label="아래">↓</button> <button data-key="ArrowRight" aria-label="오른쪽">→</button></div><button id="restart">처음부터</button><label><input type="checkbox" id="extra"> 비닐봉지도 추가</label></div></main>
+<script>
+const $ = id => document.getElementById(id);
+const vectors = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+let player,objects,score,hits,finished,away,hold;
+function place(id,point){const node=$(id);node.style.left=point.x+'%';node.style.top=point.y+'%';}
+function display(message){
+  $('points').textContent='점수 '+score+' / 100';$('hits').textContent='폐그물 걸림 '+hits+' / 3';
+  $('notice').textContent=message;place('turtle',player);
+  for(const [id,point] of Object.entries(objects))place(id,point);
+}
+function reset(){
+  player={x:20,y:52};objects={bottle:{x:45,y:52},net:{x:73,y:52},bag:{x:51,y:23}};
+  away=new Set();score=0;hits=0;finished=false;$('sea').classList.remove('win');
+  $('bottle').hidden=false;$('net').hidden=false;$('bag').hidden=!$('extra').checked;$('bag-key').hidden=$('bag').hidden;
+  display('오른쪽으로 헤엄쳐 페트병을 수거해 보세요.');
+}
+function move(key){
+  if(finished)return;
+  const [dx,dy]=vectors[key];
+  player.x=Math.max(6,Math.min(94,player.x+dx*2));player.y=Math.max(10,Math.min(90,player.y+dy*3));
+  place('turtle',player);
+  for(const [id,pos] of Object.entries(objects)){
+    if($(id).hidden)continue;
+    if(Math.abs(player.x-pos.x)>6 || Math.abs(player.y-pos.y)>9){away.delete(id);continue;}
+    if(away.has(id))continue;
+    away.add(id);
+    if(id==='net'){
+      hits++;player={x:20,y:52};finished=hits>=3;
+      display(finished?'세 번 걸렸어요. 처음부터 다시 도전해 보세요.':'폐그물에 걸렸어요! 걸림 +1 · 점수 그대로');
+    }else{
+      score+=10;const label=id==='bottle'?'페트병':'비닐봉지';
+      const x=pos.x;pos.x=x<50?81:32;pos.y=pos.y>45?28:72;
+      finished=score>=100;
+      if(finished){$('sea').classList.add('win');for(const name of Object.keys(objects))$(name).hidden=true;}
+      display(finished?'100점! 깨끗해진 바다에 도착했어요.':label+' 수거! +10점 · 걸림 그대로');
+    }
+    break;
+  }
+}
+document.addEventListener('keydown',e=>{if(Object.hasOwn(vectors,e.key)){e.preventDefault();move(e.key);}});
+for(const btn of document.querySelectorAll('[data-key]')){
+  btn.addEventListener('pointerdown',e=>{btn.setPointerCapture(e.pointerId);clearInterval(hold);move(btn.dataset.key);hold=setInterval(()=>move(btn.dataset.key),85);});
+  btn.addEventListener('lostpointercapture',()=>clearInterval(hold));
+  btn.addEventListener('click',e=>{if(e.detail===0)move(btn.dataset.key);});
+}
+$('extra').onchange=()=>{$('bag').hidden=finished||!$('extra').checked;$('bag-key').hidden=!$('extra').checked;};
+$('restart').onclick=reset;reset();
+</script></body></html>
