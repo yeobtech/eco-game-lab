@@ -157,10 +157,13 @@
       <p class="card-note">Gemini 이미지 생성에 복사한 문장을 붙여 넣고 결과를 저장하세요.</p></div>${sceneReference()}</div>`;
   }
 
+  const alphaRequest = '내려받을 수 있는 RGBA PNG 파일로 내보내줘. 물체 사이와 바깥 여백은 완전히 투명하게(알파 0), 몸체와 밝은 무늬는 원래 색과 불투명도를 유지해줘. 체크무늬·단색 배경·그림자·글자는 그리지 마. 저장한 파일의 투명 픽셀을 검사할 수 있으면 결과를 알려줘. 검사할 수 없으면 “투명도 미확인”, 투명 파일 출력이 불가능하면 그 제한을 알려줘.';
+
   function renderAssets() {
     const assetCards = assetTypes.map(([type, title, purpose, label, hint]) => `
       <article class="asset-card editor-grid">
       <div class="asset-body"><h3>${title}</h3><p>${purpose}</p><img hidden class="asset-image" id="asset-img-${type}" alt="내 이미지"><p id="asset-file-${type}" class="card-note" hidden></p>
+      ${(type === 'player' || type === 'items') ? `<button hidden class="btn btn-outline" type="button" data-action="preview-background" data-value="${type}" id="preview-bg-${type}" aria-pressed="false">미리보기 어두운 바탕</button>` : ''}
       ${field('assets', type, label, hint)}
       <pre tabindex="0" aria-label="${title} 프롬프트" class="prompt-output" id="output-${type}"></pre>
       <div class="tool-row">${button('프롬프트 복사', 'copy', 'copy', 'soft', type)}
@@ -260,8 +263,8 @@
       '내가 첨부한 이미지들을 활용해줘.', 'HTML 웹게임으로 만들어줘.',
       '먼저 아래 파일명과 실제 그림을 대조하고 역할표를 보여줘. 역할이 비어 있거나 그림과 맞지 않으면 코드를 쓰기 전에 내게 물어봐. 참고용 첫 장면은 게임에 배치하지 마.',
       ...assetTypes.map(([type, title]) => `${title} → ${imageInfo[type]?.name || '[내 파일 미선택 · 새 파일 선택 필요]'}${a[type].trim() ? ' · ' + a[type].trim() : ''}${imageInfo[type]?.transparency ? ' · ' + imageInfo[type].transparency : ''}`),
-      '배경은 전체 화면에, 플레이어는 조종하는 물체 하나에만 써줘. 아이템 모음은 물체별 원본 영역을 잘라 각각 그려줘. 어느 칸이 어떤 역할인지 불분명하면 먼저 확인해줘.',
-      '더블클릭(file://)으로 실행할 수 있게 만들어줘. 캐릭터와 아이템은 실제 투명 PNG를 원래 밝기로 그려줘(source-over, globalAlpha=1). 체크무늬나 흰 배경이 그림에 들어 있으면 교체할 파일을 알려줘. getImageData로 배경을 지우거나 multiply로 어둡게 합성하지 마. 파일이 없으면 누락된 파일명을 표시해줘.',
+      '배경은 전체 화면에, 플레이어는 조종하는 물체 하나에만 써줘. 아이템 모음은 물체별 원본 영역을 잘라 각각 그려줘. 원본에서 물체의 실제 위치를 확인해 역할표에 적어줘. 첨부 순서나 예상 배치만으로 영역을 정하지 마. 어느 물체인지 불분명하면 먼저 확인해줘.',
+      '더블클릭(file://)으로 실행할 수 있게 만들어줘. 캐릭터와 아이템은 실제 투명 PNG를 원래 밝기로 그려줘(source-over, globalAlpha=1). 투명도는 실제 픽셀 검사가 가능할 때만 확인됐다고 알려줘. 검사할 수 없으면 미확인으로 표시해줘. 워크북에서 불투명 경고가 나왔거나 그림에 체크무늬가 남으면 교체할 파일과 이유를 알려줘. getImageData로 배경을 지우거나 multiply로 어둡게 합성하지 마. 파일이 없으면 누락된 파일명을 표시해줘.',
       '첨부한 이미지의 원래 파일명을 그대로 사용하고 game.html과 같은 폴더에서 불러오게 해줘.',
       'CSS와 JavaScript를 game.html 안에 넣고, 완성된 HTML 전체를 코드 블록 하나로 보여줘.'
     ];
@@ -269,8 +272,8 @@
     const outputs = {
       scene: scene.join('\n'), rules: rules.join('\n'),
       back: `기존 그림체를 유지하고, 캐릭터가 없는 ${val(a.back, '장소')} 장면을 게임 배경으로 만들어줘. 가로 16:9 비율로 제작해줘.`,
-      player: `플레이어가 조종할 ${val(a.player, '캐릭터')}${particle(a.player || '캐릭터', '을', '를')} 한 개만 만들어줘. 기존 그림체를 유지하고 몸 전체가 보이게 해줘. 바깥 여백은 알파값 0인 투명 PNG로 저장해줘. 체크무늬, 흰 바탕, 빛 번짐과 글자는 그리지 마.`,
-      items: `게임에 등장할 ${val(a.items, '장애물 또는 아이템')}${particle(a.items || '아이템', '을', '를')} 만들어줘. 기존 그림체를 유지하고 같은 폭의 가로 칸마다 물체 하나씩, 적은 순서대로 배치해줘. 경계를 넘지 않게 여백을 두고, 칸 구분선·글자·체크무늬 없이 바깥 여백은 알파값 0인 투명 PNG로 저장해줘.`,
+      player: `플레이어가 조종할 ${val(a.player, '캐릭터')}${particle(a.player || '캐릭터', '을', '를')} 한 개만 만들어줘. 기존 그림체를 유지하고 몸 전체가 보이게 해줘. ${alphaRequest}`,
+      items: `게임에 등장할 ${val(a.items, '장애물 또는 아이템')}${particle(a.items || '아이템', '을', '를')} 만들어줘. 기존 그림체를 유지하고 같은 폭의 가로 칸마다 물체 하나씩, 적은 순서대로 배치해줘. 경계를 넘지 않게 여백을 두고, 칸 구분선은 생략해줘. ${alphaRequest}`,
       clean: `기존 배경의 구도와 그림체를 유지하면서 환경 문제가 해결된 깨끗한 모습을 만들어줘. ${val(a.clean, '해결 후의 모습')}${particle(a.clean || '모습', '을', '를')} 보여줘.`,
       fix: `현재 게임에서 다음 문제를 발견했어.\n${val(issue, '문제점')}\n다음 내용을 반영해서 수정해줘.\n${val(wish, '원하는 방향')}\n기존에 정상적으로 작동하는 기능은 유지해줘.`
     };
@@ -327,6 +330,8 @@
     img.alt = hasImage ? assetTypes.find(([name]) => name === type)[1] + ' · 내가 선택한 이미지' : currentTopic().assets[type];
     img.classList.toggle('uploaded', hasImage);
     const info = el('asset-file-' + type);
+    const backgroundButton = el('preview-bg-' + type);
+    if (backgroundButton) backgroundButton.hidden = !hasImage;
     info.hidden = !hasImage;
     info.textContent = imageInfo[type]
       ? [imageInfo[type].name, imageInfo[type].transparency].filter(Boolean).join(' · ')
@@ -417,11 +422,14 @@
       let transparency = '';
       if (type === 'player' || type === 'items') {
         const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        let hasClearPixel = false;
+        let clearPixels = 0;
+        let visiblePixels = 0;
         for (let i = 3; i < pixels.length; i += 4) {
-          if (pixels[i] === 0) { hasClearPixel = true; break; }
+          if (pixels[i] === 0) clearPixels++;
+          else visiblePixels++;
         }
-        transparency = hasClearPixel ? '미리보기에서 투명 픽셀 확인 · 가장자리도 확인하세요'
+        transparency = !visiblePixels ? '미리보기 전체가 투명해요. 물체가 보이는 파일로 교체하세요.'
+          : clearPixels ? '미리보기에서 투명 픽셀 확인 · 바탕색을 바꿔 물체 주변에 격자가 남는지 확인하세요.'
           : '미리보기에 완전히 투명한 픽셀이 없어요. 배경을 제거한 PNG로 교체하세요.';
       }
       imageInfo[type] = { name: file.name, transparency };
@@ -511,6 +519,12 @@
     if (!source) return;
     if (source.id === 'resetAll') { resetAll(); return; }
     const { action, value } = source.dataset;
+    if (action === 'preview-background') {
+      const dark = source.getAttribute('aria-pressed') !== 'true';
+      source.setAttribute('aria-pressed', String(dark));
+      el('asset-img-' + value).classList.toggle('dark-mat', dark);
+      return;
+    }
     if (action === 'copy') { window.copyPromptText(el('output-' + value), toast); return; }
     if (action === 'topic') { applyTopic(topics.find(topic => topic.id === value)); return; }
     if (action === 'remove-image') { clearImage(value); toast('기본 예시 이미지로 돌렸어요.'); return; }

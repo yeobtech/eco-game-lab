@@ -28,71 +28,117 @@
     <div class="guide-lead"><h1>Gemini로 게임을 만드는 과정</h1><p>워크북에서 만든 문장을 Gemini 입력칸에 붙여 넣으면 어떤 결과가 나올까요?<br>실제 대화 화면을 보며 첫 이미지부터 플레이할 게임까지 차례로 만들어 보세요.</p>
     <nav class="guide-stops" aria-label="제작 과정 바로가기"><a href="#scene">1. 첫 장면</a><a href="#background">2. 배경 두 장</a><a href="#items">3. 아이템과 주인공</a><a href="#game">4. 게임 제작</a></nav></div>
     <section class="guide-card" aria-labelledby="selected-game-title"><div class="guide-title"><h2 id="selected-game-title">내 아이디어의 게임 이미지</h2></div><div id="topic-storyboard" class="topic-storyboard"></div></section>
-    <h2 class="guide-case-heading">Gemini 대화 사례 · 분리배출과 해양 쓰레기</h2>
-    <section id="scene" class="guide-card" aria-labelledby="heading-scene">
-      <div class="guide-title"><span class="step-badge">과정 1</span><h2 id="heading-scene">환경 문제를 첫 장면으로 표현하기</h2></div>
-      <div class="guide-grid">
-        <figure><a href="assets/process/scene.png" target="_blank" rel="noopener" aria-label="분리배출 장소를 묘사한 문장과 Gemini가 그린 장면 원본 크게 보기"><img src="assets/process/scene.png" width="943" height="824" alt="분리배출 장소를 묘사한 문장과 Gemini가 그린 장면" ></a><figcaption>분리배출 장소를 묘사한 문장과 Gemini가 그린 장면 · <a href="assets/process/scene.png" target="_blank" rel="noopener">원본 크게 보기 ↗</a></figcaption></figure>
-        <div class="guide-instructions"><p>워크북 1단계에서 환경 문제와 장소를 정하고 ‘프롬프트 복사’를 누르세요. Gemini의 이미지 생성 대화에서 아래쪽 입력칸에 붙여 넣고 전송하세요.</p>
-          <div class="guide-prompt"><h3>화면 속 분리배출 프롬프트</h3><pre id="prompt-scene" class="prompt-output" tabindex="0">서로 다른 재질이 뒤섞인 쓰레기를 표현해줘.
-배경은 학교 운동장 옆 분리배출 장소로 해줘.
-정비 로봇, 연기가 나오는 굴뚝, 필터 부품이 등장하게 해줘.
-서로 다른 재질의 물건이 한 바구니에 뒤섞여 쌓인 모습을 표현해줘.
-2D 픽셀아트 스타일로 만들어줘.
-장면의 색과 분위기는 탁한 물빛과 갈대의 초록빛이 섞인 흐린 분위기로 표현해줘.
-화면은 가로 16:9, 강둑과 하천의 흐름이 보이는 위쪽 구도로 구성해줘.</pre><button class="btn btn-soft" type="button" data-copy="prompt-scene" aria-label="화면 속 분리배출 프롬프트 복사">프롬프트 복사</button></div>
-          <details class="more-prompt"><summary>해양 쓰레기 게임으로 따라 하기 프롬프트 보기</summary><div class="guide-prompt"><h3>해양 쓰레기 게임으로 따라 하기</h3><pre id="prompt-ocean" class="prompt-output" tabindex="0">해양 쓰레기 때문에 초록 바다거북이 헤엄칠 길이 막힌 모습을 그려줘. 얕은 바닷속에 페트병, 비닐봉지, 바위에 걸린 폐그물이 보여. 탁한 청록빛의 2D 픽셀아트로, 거북이의 이동 경로가 보이도록 가로 16:9 옆면 구도로 만들어줘.</pre><button class="btn btn-soft" type="button" data-copy="prompt-ocean" aria-label="해양 쓰레기 게임으로 따라 하기 복사">프롬프트 복사</button></div></details>
-          <p class="guide-result"><strong>결과 확인</strong>그림에서 환경 문제의 원인을 찾아보세요. 마음에 드는 첫 장면을 내려받아 다음 요청에 첨부하세요. 이어지는 예시는 해양 쓰레기 주제를 사용합니다.</p>
-          <a class="guide-link" href="index.html#step1">워크북 1단계에서 내 프롬프트 작성하기 →</a>
-        </div>
-      </div>
-    </section>
-    <section id="background" class="guide-card" aria-labelledby="heading-background">
-      <div class="guide-title"><span class="step-badge">과정 2</span><h2 id="heading-background">같은 장소의 정화 전후 배경 만들기</h2></div>
-      <div class="guide-grid">
-        <figure><a href="assets/process/background.png" target="_blank" rel="noopener" aria-label="폐그물이 걸린 바위와 쓰레기가 있는 바닷속 배경 원본 크게 보기"><img src="assets/process/background.png" width="936" height="786" alt="폐그물이 걸린 바위와 쓰레기가 있는 바닷속 배경" loading="lazy"></a><figcaption>폐그물이 걸린 바위와 쓰레기가 있는 바닷속 배경 · <a href="assets/process/background.png" target="_blank" rel="noopener">원본 크게 보기 ↗</a></figcaption></figure>
-        <div class="guide-instructions"><p>첫 장면 이미지를 첨부하고 게임 배경 프롬프트를 보내세요. 배경을 저장한 뒤 그 파일을 다시 첨부하고, 같은 장소가 깨끗해진 모습을 요청하세요.</p>
-          <div class="guide-prompt"><h3>오염된 게임 배경</h3><pre id="prompt-back" class="prompt-output" tabindex="0">기존 그림체를 유지하고, 캐릭터가 없는 폐그물이 바위에 걸려 있고 해초 사이로 쓰레기가 떠다니는 얕은 바닷속 장면을 게임 배경으로 만들어줘. 가로 16:9 비율로 제작해줘.</pre><button class="btn btn-soft" type="button" data-copy="prompt-back" aria-label="오염된 게임 배경 복사">프롬프트 복사</button></div>
-          <details class="more-prompt"><summary>정화된 게임 배경 프롬프트 보기</summary><div class="guide-prompt"><h3>정화된 게임 배경</h3><pre id="prompt-clean" class="prompt-output" tabindex="0">첨부한 바닷속 배경에서 바위와 해초의 위치, 구도와 그림체를 유지해줘. 폐그물과 쓰레기를 치우고 맑은 물에 햇빛이 드는 모습을 그려줘. 캐릭터 없이 가로 16:9 게임 배경으로 만들어줘.</pre><button class="btn btn-soft" type="button" data-copy="prompt-clean" aria-label="정화된 게임 배경 복사">프롬프트 복사</button></div></details>
-          <p class="guide-result"><strong>결과 확인</strong>두 장을 나란히 보세요. 바위와 해초의 위치가 비슷하고 쓰레기가 사라졌다면, 게임에서 승리하는 순간 배경을 바꿔 보여줄 수 있어요.</p>
-          <a class="guide-link" href="index.html#step2">워크북 2단계에서 내 프롬프트 작성하기 →</a>
-        </div>
-      </div>
-    </section>
-    <section id="items" class="guide-card" aria-labelledby="heading-items">
-      <div class="guide-title"><span class="step-badge">과정 3</span><h2 id="heading-items">모을 물건, 피할 물건, 주인공 만들기</h2></div>
-      <div class="guide-grid">
-        <figure><a href="assets/process/items.png" target="_blank" rel="noopener" aria-label="수거할 페트병·비닐봉지와 피해야 할 폐그물을 구분한 예시 원본 크게 보기"><img src="assets/process/items.png" width="813" height="701" alt="수거할 페트병·비닐봉지와 피해야 할 폐그물을 구분한 예시" loading="lazy"></a><figcaption>수거할 페트병·비닐봉지와 피해야 할 폐그물을 구분한 예시 · <a href="assets/process/items.png" target="_blank" rel="noopener">원본 크게 보기 ↗</a></figcaption></figure>
-        <div class="guide-instructions"><p>첫 장면을 참고 이미지로 첨부하세요. 먼저 아이템을 요청한 뒤, 다음 메시지에서 플레이어가 움직일 거북이를 따로 요청하세요.</p>
-          <div class="guide-prompt"><h3>장애물과 아이템</h3><pre id="prompt-items" class="prompt-output" tabindex="0">첨부한 그림과 같은 그림체로 아이템 이미지를 만들어줘. 같은 폭의 가로 세 칸에 왼쪽부터 페트병, 비닐봉지, 폐그물을 하나씩 배치해줘. 각 물체가 칸 안에 들어가게 여백을 두고, 글자와 구분선은 생략해줘. 바깥 여백은 알파값 0인 투명 PNG로 저장해줘. 체크무늬와 흰 바탕은 그리지 마.</pre><button class="btn btn-soft" type="button" data-copy="prompt-items" aria-label="장애물과 아이템 복사">프롬프트 복사</button></div>
-          <details class="more-prompt"><summary>플레이어 캐릭터 프롬프트 보기</summary><div class="guide-prompt"><h3>플레이어 캐릭터</h3><pre id="prompt-player" class="prompt-output" tabindex="0">플레이어가 조종할 초록 바다거북 한 마리를 만들어줘. 기존 배경과 같은 그림체로, 오른쪽으로 헤엄치는 옆모습을 그려줘. 지느러미까지 몸 전체가 보이게 해줘. 거북이 밖은 알파값 0인 투명 PNG로 저장해줘. 체크무늬, 흰색 배경, 글자, 빛 번짐은 그리지 마.</pre><button class="btn btn-soft" type="button" data-copy="prompt-player" aria-label="플레이어 캐릭터 복사">프롬프트 복사</button></div></details>
-          <p class="guide-result"><strong>결과 확인</strong>내려받은 캐릭터와 아이템을 워크북 2단계에서 미리 보세요. 그림에 글자나 체크무늬가 남았다면 “물체만 남기고 글자를 지워줘. 실제 투명 배경 PNG로 만들어줘.”라고 요청하세요.</p>
-          <a class="guide-link" href="index.html#step2">워크북 2단계에서 내 프롬프트 작성하기 →</a>
-        </div>
-      </div>
-    </section>
-    <section id="game" class="guide-card" aria-labelledby="heading-game">
-      <div class="guide-title"><span class="step-badge">과정 4</span><h2 id="heading-game">이미지와 게임 규칙을 함께 보내기</h2></div>
-      <div class="guide-grid">
-        <figure><a href="assets/process/game.png" target="_blank" rel="noopener" aria-label="이미지 다섯 장과 게임 규칙을 전송한 뒤 Gemini가 응답을 준비하는 화면 원본 크게 보기"><img src="assets/process/game.png" width="970" height="841" alt="이미지 다섯 장과 게임 규칙을 전송한 뒤 Gemini가 응답을 준비하는 화면" loading="lazy"></a><figcaption>이미지 다섯 장과 게임 규칙을 전송한 뒤 Gemini가 응답을 준비하는 화면 · <a href="assets/process/game.png" target="_blank" rel="noopener">원본 크게 보기 ↗</a></figcaption></figure>
-        <div class="guide-instructions"><p>워크북 2단계의 각 카드에서 원본 파일을 선택하세요. 3단계 프롬프트에 역할과 파일명이 함께 들어갑니다. Gemini에 같은 파일을 첨부하고 그 프롬프트를 보내세요. 아래 연습 예시를 쓰려면 대괄호에 내 파일명을 입력하세요.</p>
-          <div class="guide-prompt"><h3>게임 제작 프롬프트 전체 예시</h3><pre id="prompt-game" class="prompt-output" tabindex="0">해양 쓰레기를 해결하는 게임을 만들어줘.
-2D 횡스크롤 게임으로 만들어줘.
-플레이어는 초록 바다거북을 조종해.
-방향키 또는 화면의 화살표 버튼을 이용해 조종해.
-페트병이나 비닐봉지를 수거하면 10점을 얻고, 폐그물에 세 번 걸리면 게임이 끝나게 해줘.
-100점을 모으면 깨끗한 바닷속 배경으로 바뀌면서 승리하게 해줘.
-게임 배경은 [오염된 바다 파일명], 플레이어는 [거북이 파일명], 아이템 모음은 [물체 세 개가 있는 파일명], 승리 배경은 [깨끗한 바다 파일명]이야. 참고 장면은 게임에 그리지 마.
-코딩 전에 파일명과 실제 그림을 대조해 역할표를 보여줘. 그림이 다르거나 이름이 비어 있으면 먼저 물어봐. 아이템은 왼쪽 페트병·가운데 비닐봉지·오른쪽 폐그물만 각각 잘라 그려줘. 각 칸이 맞는지 먼저 확인해줘.
-더블클릭(file://)으로 열 수 있게 만들어줘. 캐릭터와 아이템은 투명 PNG를 원래 색으로 그려줘(source-over, globalAlpha=1). 가짜 체크무늬나 흰 배경은 교체할 파일을 알려줘. 실행 중 getImageData로 배경을 지우거나 multiply로 합성하지 마.
-원본 파일명 그대로 game.html과 같은 폴더에서 이미지를 불러와줘. CSS와 JavaScript를 HTML에 넣고, 전체 코드를 한 코드 블록으로 보여줘.</pre><button class="btn btn-soft" type="button" data-copy="prompt-game" aria-label="게임 제작 프롬프트 전체 예시 복사">프롬프트 복사</button></div>
-          <p class="guide-result"><strong>실행해 보기</strong>응답의 HTML 코드 블록 안쪽만 복사해 메모장에 붙여 넣으세요. 파일 형식을 ‘모든 파일’, 인코딩을 ‘UTF-8’로 선택하고 이미지와 같은 폴더에 game.html로 저장하세요. 파일을 열어 쓰레기 한 개를 모았을 때 10점이 오르는지 시험해 보세요.</p>
-          <a class="guide-link" href="index.html#step3">워크북 3단계에서 내 프롬프트 작성하기 →</a>
-        </div>
-      </div>
-    </section>
+    <h2 class="guide-case-heading">실제 제작 사례 · 해양 쓰레기 수거 게임</h2>
+    <section class="guide-card" id="scene" aria-labelledby="heading-scene">
+      <div class="guide-title"><span class="step-badge">과정 1</span>
+        <h2 id="heading-scene">거북이가 왜 헤엄치기 어려울까?</h2></div>
+        <div class="guide-grid">
+          <div>
+            <figure><a href="assets/process/ocean-scene.webp" target="_blank" rel="noopener"><img src="assets/process/ocean-scene.webp" width="713" height="595" alt="첫 장면에서 쓰레기와 그물이 거북이의 이동 경로를 막고 있어요." loading="lazy"></a>
+              <figcaption>첫 장면에서 쓰레기와 그물이 거북이의 이동 경로를 막고 있어요. · <a href="assets/process/ocean-scene.webp" target="_blank" rel="noopener">크게 보기 ↗</a></figcaption></figure></div>
+              <div class="guide-instructions">
+                <p>워크북 1단계에서 장소와 환경 문제를 써 보세요. 내 프롬프트를 복사해 Gemini에서 이미지를 만들고, 첫 장면의 원본 파일을 내려받으세요. 다음 요청에 그림체와 구도를 보여 줄 때 사용합니다.</p>
+                <div class="guide-prompt">
+                  <h3>해양 쓰레기 게임의 첫 장면</h3>
+                  <pre id="prompt-scene" class="prompt-output" tabindex="0">얕은 바닷속에서 떠밀려 온 비닐봉지와 페트병, 폐그물이 초록 바다거북의 길을 막는 장면을 그려줘. 탁한 청록빛의 2D 픽셀아트로, 거북이의 이동 경로가 보이는 가로 16:9 옆면 구도로 만들어줘.</pre>
+                  <button class="btn btn-soft" type="button" data-copy="prompt-scene" aria-label="해양 쓰레기 게임의 첫 장면 복사">프롬프트 복사</button></div><a class="guide-link" href="index.html#step1">워크북 1단계에서 내 프롬프트 작성하기 →</a></div></div>
+                </section>
+                <section class="guide-card" id="background" aria-labelledby="heading-background">
+                  <div class="guide-title"><span class="step-badge">과정 2</span>
+                    <h2 id="heading-background">첫 장면을 첨부해 배경 두 장 만들기</h2></div>
+                    <div class="guide-grid">
+                      <div>
+                        <figure><a href="assets/process/ocean-back.webp" target="_blank" rel="noopener"><img src="assets/process/ocean-back.webp" width="740" height="585" alt="첫 장면을 첨부해 같은 장소에서 거북이를 뺀 배경을 요청한 화면이에요." loading="lazy"></a>
+                          <figcaption>첫 장면을 첨부해 같은 장소에서 거북이를 뺀 배경을 요청한 화면이에요. · <a href="assets/process/ocean-back.webp" target="_blank" rel="noopener">크게 보기 ↗</a></figcaption></figure>
+                          <details class="more-prompt">
+                            <summary>파일을 첨부하는 화면 보기</summary>
+                            <figure><a href="assets/process/ocean-upload.webp" target="_blank" rel="noopener"><img src="assets/process/ocean-upload.webp" width="728" height="493" alt="Gemini 입력창의 + 메뉴에서 파일 업로드를 선택해요." loading="lazy"></a>
+                              <figcaption>Gemini 입력창의 + 메뉴에서 파일 업로드를 선택해요. · <a href="assets/process/ocean-upload.webp" target="_blank" rel="noopener">크게 보기 ↗</a></figcaption></figure>
+                              <figure><a href="assets/process/ocean-picker.webp" target="_blank" rel="noopener"><img src="assets/process/ocean-picker.webp" width="629" height="73" alt="파일 선택 창에서 내 원본 파일을 골라 열기를 눌러요." loading="lazy"></a>
+                                <figcaption>파일 선택 창에서 내 원본 파일을 골라 열기를 눌러요. · <a href="assets/process/ocean-picker.webp" target="_blank" rel="noopener">크게 보기 ↗</a></figcaption></figure></details></div>
+                                <div class="guide-instructions">
+                                  <p>Gemini 입력창의 + → 파일 업로드에서 첫 장면을 고르세요. 아래 문장으로 해결 전 배경을 만든 다음, 그 결과를 첨부해 해결 후 배경을 요청하세요. 원본 두 장을 워크북 2단계의 해당 역할에 각각 연결하세요.</p>
+                                  <div class="guide-prompt">
+                                    <h3>해결 전 배경</h3>
+                                    <pre id="prompt-back" class="prompt-output" tabindex="0">첫 장면과 같은 구도와 그림체로, 거북이가 사라진 얕은 바닷속 배경을 만들어줘. 탁한 물과 바위에 걸린 쓰레기로 오염을 표현해줘. 플레이어가 움직이고 아이템이 나타날 중앙 공간을 비워줘. 가로 16:9로 그려줘.</pre>
+                                    <button class="btn btn-soft" type="button" data-copy="prompt-back" aria-label="해결 전 배경 복사">프롬프트 복사</button></div>
+                                    <div class="guide-prompt">
+                                      <h3>해결 후 배경</h3>
+                                      <pre id="prompt-clean" class="prompt-output" tabindex="0">첨부한 배경의 바위와 해초 위치를 유지하고 쓰레기와 폐그물을 치워줘. 맑은 물 사이로 햇빛이 드는 모습을 거북이 없이 가로 16:9로 그려줘.</pre>
+                                      <button class="btn btn-soft" type="button" data-copy="prompt-clean" aria-label="해결 후 배경 복사">프롬프트 복사</button></div><a class="guide-link" href="index.html#step2">워크북 2단계에서 내 프롬프트 작성하기 →</a></div></div>
+                                    </section>
+                                    <section class="guide-card" id="items" aria-labelledby="heading-items">
+                                      <div class="guide-title"><span class="step-badge">과정 3</span>
+                                        <h2 id="heading-items">주인공과 아이템의 투명 여백 확인하기</h2></div>
+                                        <div class="guide-grid">
+                                          <div>
+                                            <figure><a href="assets/process/ocean-reference.webp" target="_blank" rel="noopener"><img src="assets/process/ocean-reference.webp" width="1315" height="441" alt="오른쪽 참고 그림은 그림체를 설명할 때 활용해요. 내 파일은 왼쪽 이미지 선택에서 연결해요." loading="lazy"></a>
+                                              <figcaption>오른쪽 참고 그림은 그림체를 설명할 때 활용해요. 내 파일은 왼쪽 이미지 선택에서 연결해요. · <a href="assets/process/ocean-reference.webp" target="_blank" rel="noopener">크게 보기 ↗</a></figcaption></figure></div>
+                                              <div class="guide-instructions">
+                                                <p>첫 장면을 참고로 첨부하고, 주인공 한 장과 아이템 모음 한 장을 따로 요청하세요. 결과는 다운로드 버튼으로 저장한 뒤 워크북에 넣으세요.</p>
+                                                <div class="guide-prompt">
+                                                  <h3>플레이어 캐릭터</h3>
+                                                  <pre id="prompt-player" class="prompt-output" tabindex="0">작은 수거 가방을 맨 초록 바다거북 한 마리가 오른쪽으로 헤엄치는 옆모습을 그려줘. 기존 그림체를 유지하고 지느러미 끝까지 보여줘. 내려받을 수 있는 RGBA PNG 파일로 내보내줘. 물체 사이와 바깥 여백은 완전히 투명하게(알파 0), 몸체와 밝은 무늬는 원래 색과 불투명도를 유지해줘. 체크무늬·단색 배경·그림자·글자는 그리지 마. 저장한 파일의 투명 픽셀을 검사할 수 있으면 결과를 알려줘. 검사할 수 없으면 “투명도 미확인”, 투명 파일 출력이 불가능하면 그 제한을 알려줘.</pre>
+                                                  <button class="btn btn-soft" type="button" data-copy="prompt-player" aria-label="플레이어 캐릭터 복사">프롬프트 복사</button></div>
+                                                  <div class="guide-prompt">
+                                                    <h3>아이템 모음</h3>
+                                                    <pre id="prompt-items" class="prompt-output" tabindex="0">한 줄에 왼쪽부터 페트병, 비닐봉지, 폐그물을 하나씩 놓아줘. 각 물체는 크기가 같은 자기 칸 안에 들어가게 여백을 두고 구분선을 생략해줘. 내려받을 수 있는 RGBA PNG 파일로 내보내줘. 물체 사이와 바깥 여백은 완전히 투명하게(알파 0), 몸체와 밝은 무늬는 원래 색과 불투명도를 유지해줘. 체크무늬·단색 배경·그림자·글자는 그리지 마. 저장한 파일의 투명 픽셀을 검사할 수 있으면 결과를 알려줘. 검사할 수 없으면 “투명도 미확인”, 투명 파일 출력이 불가능하면 그 제한을 알려줘.</pre>
+                                                    <button class="btn btn-soft" type="button" data-copy="prompt-items" aria-label="아이템 모음 복사">프롬프트 복사</button></div>
+                                                    <p class="guide-result"><strong>PNG는 파일 형식이에요. 배경까지 투명하다는 뜻은 아니에요.</strong>워크북에서 미리보기 바탕색을 바꿔 보세요. 물체 주변과 그물코로 새 바탕색이 보여야 해요. 회색 격자나 흰 사각형이 그대로 남으면 아래 문장으로 수정을 요청하세요. 도구가 투명하게 내보낼 수 없다면 이미지 편집기에서 배경을 지우고 투명 PNG로 내보낸 뒤 다시 선택하세요.</p>
+                                                    <details class="more-prompt">
+                                                      <summary>체크무늬가 남았을 때 쓸 수정 프롬프트</summary>
+                                                      <div class="guide-prompt">
+                                                        <h3>투명 배경 다시 요청하기</h3>
+                                                        <pre id="prompt-alpha" class="prompt-output" tabindex="0">첨부한 원본에서 물체의 위치와 윤곽, 밝은 부분을 유지해줘. 그림에 박힌 체크무늬와 바탕만 제거하고 같은 크기로 내보내줘. 내려받을 수 있는 RGBA PNG 파일로 내보내줘. 물체 사이와 바깥 여백은 완전히 투명하게(알파 0), 몸체와 밝은 무늬는 원래 색과 불투명도를 유지해줘. 체크무늬·단색 배경·그림자·글자는 그리지 마. 저장한 파일의 투명 픽셀을 검사할 수 있으면 결과를 알려줘. 검사할 수 없으면 “투명도 미확인”, 투명 파일 출력이 불가능하면 그 제한을 알려줘.</pre>
+                                                        <button class="btn btn-soft" type="button" data-copy="prompt-alpha" aria-label="투명 배경 다시 요청하기 복사">프롬프트 복사</button></div></details><a class="guide-link" href="index.html#step2">워크북 2단계에서 내 프롬프트 작성하기 →</a></div></div>
+                                                      </section>
+                                                      <section class="guide-card" id="game" aria-labelledby="heading-game">
+                                                        <div class="guide-title"><span class="step-badge">과정 4</span>
+                                                          <h2 id="heading-game">게임 규칙과 실제 파일 역할 대조하기</h2></div>
+                                                          <div class="guide-grid">
+                                                            <div>
+                                                              <figure><a href="assets/process/ocean-rules.webp" target="_blank" rel="noopener"><img src="assets/process/ocean-rules.webp" width="741" height="561" alt="워크북 3단계에서 조작 방법과 점수, 성공·실패 조건을 입력해요." loading="lazy"></a>
+                                                                <figcaption>워크북 3단계에서 조작 방법과 점수, 성공·실패 조건을 입력해요. · <a href="assets/process/ocean-rules.webp" target="_blank" rel="noopener">크게 보기 ↗</a></figcaption></figure>
+                                                                <details class="more-prompt">
+                                                                  <summary>Gemini에 보낸 요청과 답변 보기</summary>
+                                                                  <figure><a href="assets/process/ocean-send.webp" target="_blank" rel="noopener"><img src="assets/process/ocean-send.webp" width="788" height="482" alt="규칙을 보내기 전에 첨부한 그림과 역할별 파일명을 대조해요." loading="lazy"></a>
+                                                                    <figcaption>규칙을 보내기 전에 첨부한 그림과 역할별 파일명을 대조해요. · <a href="assets/process/ocean-send.webp" target="_blank" rel="noopener">크게 보기 ↗</a></figcaption></figure>
+                                                                    <figure><a href="assets/process/ocean-reply.webp" target="_blank" rel="noopener"><img src="assets/process/ocean-reply.webp" width="918" height="651" alt="Gemini가 제시한 역할표예요. 내려받은 원본과 비교하면 두 배경의 역할을 바로잡을 수 있어요." loading="lazy"></a>
+                                                                      <figcaption>Gemini가 제시한 역할표예요. 내려받은 원본과 비교하면 두 배경의 역할을 바로잡을 수 있어요. · <a href="assets/process/ocean-reply.webp" target="_blank" rel="noopener">크게 보기 ↗</a></figcaption></figure></details></div>
+                                                                      <div class="guide-instructions">
+                                                                        <p>워크북 3단계에서 내 규칙을 쓰고 복사하세요. Gemini에 게임용 파일 네 장을 첨부하세요. 첫 장면까지 보내면 ‘참고용’이라고 적으세요. 아래는 원본을 열어 바로잡은 해양 쓰레기 사례입니다.</p>
+                                                                        <ul class="role-review">
+                                                                          <li><img loading="lazy" width="300" height="167" src="assets/process/ocean-role-wtho.webp" alt="거북이 없이 쓰레기가 걸린 탁한 바다">
+                                                                            <div><strong>게임 배경</strong><code>Gemini_Generated_Image_wthowjwthowjwtho.png</code>거북이 없이 쓰레기가 걸린 탁한 바다</div></li>
+                                                                            <li><img loading="lazy" width="300" height="167" src="assets/process/ocean-role-a1nm.webp" alt="가방을 멘 거북이 · 체크무늬가 그려져 교체 필요">
+                                                                              <div><strong>플레이어</strong><code>Gemini_Generated_Image_a1nmf0a1nmf0a1nm.png</code>가방을 멘 거북이 · 체크무늬가 그려져 교체 필요</div></li>
+                                                                              <li><img loading="lazy" width="300" height="164" src="assets/process/ocean-role-au8c.webp" alt="왼쪽 페트병과 가운데 비닐봉지는 각각 +10점, 오른쪽 폐그물은 충돌 1회 · 체크무늬가 그려져 교체 필요">
+                                                                                <div><strong>아이템과 장애물</strong><code>Gemini_Generated_Image_au8cigau8cigau8c.png</code>왼쪽 페트병과 가운데 비닐봉지는 각각 +10점, 오른쪽 폐그물은 충돌 1회 · 체크무늬가 그려져 교체 필요</div></li>
+                                                                                <li><img loading="lazy" width="300" height="167" src="assets/process/ocean-role-7uoz.webp" alt="쓰레기가 사라지고 햇빛이 드는 깨끗한 바다">
+                                                                                  <div><strong>승리 배경</strong><code>Gemini_Generated_Image_7uoz4z7uoz4z7uoz.png</code>쓰레기가 사라지고 햇빛이 드는 깨끗한 바다</div></li>
+                                                                                  <li><img loading="lazy" width="300" height="167" src="assets/process/ocean-role-fw49.webp" alt="거북이와 쓰레기가 함께 있는 장면 · 게임 화면에서 제외">
+                                                                                    <div><strong>참고용 첫 장면</strong><code>Gemini_Generated_Image_fw49oefw49oefw49.png</code>거북이와 쓰레기가 함께 있는 장면 · 게임 화면에서 제외</div></li>
+                                                                                  </ul>
+                                                                                  <p>Gemini 답변에서는 첫 장면과 승리 배경이 뒤바뀌었고 아이템을 두 줄로 설명했어요. 원본은 한 줄이에요. 내 게임에서도 그림과 파일명을 한 쌍씩 확인하세요.</p>
+                                                                                  <details class="more-prompt">
+                                                                                    <summary>이 파일명으로 게임 제작 프롬프트 보기</summary>
+                                                                                    <div class="guide-prompt">
+                                                                                      <h3>해양 쓰레기 게임 제작</h3>
+                                                                                      <pre id="prompt-game" class="prompt-output" tabindex="0">초록 바다거북을 방향키 또는 화면 화살표로 움직이는 2D 횡스크롤 게임을 만들어줘. 페트병과 비닐봉지는 각각 10점, 폐그물 충돌 3회는 실패, 100점은 정화된 바다로 바뀌며 승리야.
+첨부 원본과 아래 파일명을 대조해줘.
+게임 배경 → Gemini_Generated_Image_wthowjwthowjwtho.png
+플레이어 → Gemini_Generated_Image_a1nmf0a1nmf0a1nm.png
+아이템과 장애물 → Gemini_Generated_Image_au8cigau8cigau8c.png
+승리 배경 → Gemini_Generated_Image_7uoz4z7uoz4z7uoz.png
+참고용 첫 장면 → Gemini_Generated_Image_fw49oefw49oefw49.png
+아이템 원본을 열어 왼쪽 페트병, 가운데 비닐봉지, 오른쪽 폐그물의 영역을 각각 잘라 써줘. 실제 배치가 다르면 임의로 연결하지 말고 확인해줘.
+전체 배경과 움직이는 물체를 구분해줘. 참고용 첫 장면은 게임에서 제외해줘. 투명도는 실제 파일에서 확인한 경우에만 확인됐다고 알려줘. 불투명한 물체는 파일명과 교체 방법을 알려줘.
+투명 PNG는 source-over, globalAlpha=1로 그려줘. 실행 중 getImageData로 배경을 제거하거나 multiply 합성을 쓰지 마. CSS와 JavaScript를 포함한 game.html 전체를 한 코드 블록으로 줘. 원래 파일명으로 같은 폴더에서 불러와서 더블클릭으로 실행되게 해줘.</pre>
+                                                                                      <button class="btn btn-soft" type="button" data-copy="prompt-game" aria-label="해양 쓰레기 게임 제작 복사">프롬프트 복사</button></div></details>
+                                                                                      <p class="guide-result"><strong>실행해 보기</strong>교체한 그림을 워크북에서 다시 선택하고 최종 프롬프트를 복사하세요. 응답의 HTML 코드를 이미지와 같은 폴더에 game.html로 저장하세요. 파일을 두 번 눌러 수거 한 번에 10점이 오르고 100점에 깨끗한 바다가 나오는지 확인하세요.</p><a class="guide-link" href="index.html#step3">워크북 3단계에서 내 프롬프트 작성하기 →</a></div></div>
+                                                                                    </section>
     <section id="case" class="guide-card" aria-labelledby="case-title">
-      <div class="guide-title"><h2 id="case-title">거북이가 배경만큼 커졌다면?</h2></div>
+      <div class="guide-title"><h2 id="case-title">다른 제작 사례 · 거북이가 배경만큼 커졌다면?</h2></div>
       <div class="guide-grid"><figure><a href="assets/process/role-mismatch.png" target="_blank" rel="noopener"><img src="assets/process/role-mismatch.png" width="1110" height="829" loading="lazy" alt="30점에서 큰 거북이가 배경에 반복되고 작은 사각형 안에 풍경이 보이는 게임 화면"></a><figcaption>30점에서 나타난 오류 · <a href="assets/process/role-mismatch.png" target="_blank" rel="noopener">원본 크게 보기 ↗</a></figcaption></figure>
       <div class="guide-instructions"><p>이 게임은 점수가 오를수록 다음 배경을 겹쳐 그렸어요. 그런데 ‘정화된 배경’에 거북이 파일을 넣어서 큰 거북이가 비쳤습니다. 작은 사각형은 아이템 자리에 배경 그림을 넣은 결과예요.</p>
       <p class="guide-result"><strong>어두운 체크무늬는 따로 확인하세요</strong>이 사례의 거북이와 아이템은 체크무늬까지 모두 불투명한 그림이었어요. 실제 투명 PNG로 바꿔야 원래 색이 보입니다. 서버로 실행해도 뒤바뀐 파일 역할과 그림 속 체크무늬는 그대로예요.</p>

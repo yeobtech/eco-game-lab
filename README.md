@@ -36,7 +36,7 @@
 | `index.html`, `style.css`, `interface.js`, `logo.svg` | 화면 구성, 반응형 디자인, 메뉴와 아이콘 |
 | `content.js` | 환경 주제 여섯 가지와 1~3단계 예시 문구 |
 | `script.js` | 프롬프트 생성, 복사, 진행률, 이미지 미리보기, 저장 |
-| `process.html`, `process.js`, `copy.js`, `assets/process/` | 제작 과정 안내, 학생용 예시 프롬프트, 공용 복사 기능, Gemini 대화 화면 네 장과 게임 오류 화면 한 장 |
+| `process.html`, `process.js`, `copy.js`, `assets/process/` | 제작 과정 안내, 학생용 예시 프롬프트, 공용 복사 기능, 실제 제작 화면과 원본 파일 역할 대조 사례 |
 | `assets/`, `assets/topics/` | 대표 장면과 갤러리 이미지, 여섯 주제의 게임 에셋과 그림체 비교 예시 |
 | `image-prompts.md` | 첫 장면, 게임 에셋, 그림체, 주제별 이미지 재생성용 한국어 프롬프트 |
 | `fonts/` | Pretendard 글꼴 및 배포 라이선스 |
