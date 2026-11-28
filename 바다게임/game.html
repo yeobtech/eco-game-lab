@@ -1,57 +1,1208 @@
-<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>바다거북의 수거 연습</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,"Malgun Gothic",sans-serif;color:#ecfffa;background:#0c3339}main{max-width:890px;margin:auto;padding:18px}h1{font-size:clamp(22px,4vw,34px);margin:0}p{margin:.4em 0}.hud,.controls,.legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hud{justify-content:space-between;background:#0b262f;padding:9px 14px;border-radius:10px 10px 0 0}#sea{position:relative;overflow:hidden;aspect-ratio:16/8.5;background:#275550 url('탁한바다.png') center/cover}#sea.win{background-image:url('맑은바다.png')}.sprite{position:absolute;transform:translate(-50%,-50%);object-fit:contain;height:16%;width:10%}.turtle{width:15%;height:23%}#notice{padding:10px 14px;background:#0b262f;border-radius:0 0 10px 10px;min-height:44px}.legend{margin:10px 0}.legend span{display:flex;align-items:center;gap:4px}.legend img{height:33px;width:35px;object-fit:contain}button{font:inherit;font-weight:700;color:#113d3a;background:#d4f3dc;border:0;border-radius:7px;padding:7px 13px;cursor:pointer}.controls{margin:12px 0}.pad button{min-width:40px;touch-action:none}button:focus-visible,input:focus-visible{outline:3px solid #ffa13f;outline-offset:2px}[hidden]{display:none!important}
-</style></head><body><main><h1>바다거북의 수거 연습</h1><p>방향키나 화면의 화살표를 누르세요. 100점이면 바다가 맑아지고, 폐그물에 세 번 걸리면 연습이 끝나요.</p>
-<div class="legend"><span><img alt="" src="페트병.png">페트병 수거 +10점</span><span><img alt="" src="폐그물.png">폐그물 접촉 · 걸림 +1</span><span id="bag-key" hidden><img alt="" src="비닐봉지.png">비닐봉지 수거 +10점</span></div>
-<div class="hud"><strong id="points">점수 0 / 100</strong><strong id="hits">폐그물 걸림 0 / 3</strong></div>
-<div id="sea" aria-label="거북이와 물체가 있는 바다"><img class="sprite turtle" id="turtle" src="거북이.png" alt="조종하는 거북이"><img class="sprite" id="bottle" src="페트병.png" alt="수거할 페트병"><img class="sprite" id="net" src="폐그물.png" alt="피할 폐그물"><img class="sprite" hidden id="bag" src="비닐봉지.png" alt="수거할 비닐봉지"></div>
-<p id="notice" role="status"></p><div class="controls"><div class="pad" aria-label="거북이 조작"><button data-key="ArrowLeft" aria-label="왼쪽">←</button> <button data-key="ArrowUp" aria-label="위">↑</button> <button data-key="ArrowDown" aria-label="아래">↓</button> <button data-key="ArrowRight" aria-label="오른쪽">→</button></div><button id="restart">처음부터</button><label><input type="checkbox" id="extra"> 비닐봉지도 추가</label></div></main>
-<script>
-const $ = id => document.getElementById(id);
-const vectors = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-let player,objects,score,hits,finished,away,hold;
-function place(id,point){const node=$(id);node.style.left=point.x+'%';node.style.top=point.y+'%';}
-function display(message){
-  $('points').textContent='점수 '+score+' / 100';$('hits').textContent='폐그물 걸림 '+hits+' / 3';
-  $('notice').textContent=message;place('turtle',player);
-  for(const [id,point] of Object.entries(objects))place(id,point);
-}
-function reset(){
-  player={x:20,y:52};objects={bottle:{x:45,y:52},net:{x:73,y:52},bag:{x:51,y:23}};
-  away=new Set();score=0;hits=0;finished=false;$('sea').classList.remove('win');
-  $('bottle').hidden=false;$('net').hidden=false;$('bag').hidden=!$('extra').checked;$('bag-key').hidden=$('bag').hidden;
-  display('오른쪽으로 헤엄쳐 페트병을 수거해 보세요.');
-}
-function move(key){
-  if(finished)return;
-  const [dx,dy]=vectors[key];
-  player.x=Math.max(6,Math.min(94,player.x+dx*2));player.y=Math.max(10,Math.min(90,player.y+dy*3));
-  place('turtle',player);
-  for(const [id,pos] of Object.entries(objects)){
-    if($(id).hidden)continue;
-    if(Math.abs(player.x-pos.x)>6 || Math.abs(player.y-pos.y)>9){away.delete(id);continue;}
-    if(away.has(id))continue;
-    away.add(id);
-    if(id==='net'){
-      hits++;player={x:20,y:52};finished=hits>=3;
-      display(finished?'세 번 걸렸어요. 처음부터 다시 도전해 보세요.':'폐그물에 걸렸어요! 걸림 +1 · 점수 그대로');
-    }else{
-      score+=10;const label=id==='bottle'?'페트병':'비닐봉지';
-      const x=pos.x;pos.x=x<50?81:32;pos.y=pos.y>45?28:72;
-      finished=score>=100;
-      if(finished){$('sea').classList.add('win');for(const name of Object.keys(objects))$(name).hidden=true;}
-      display(finished?'100점! 깨끗해진 바다에 도착했어요.':label+' 수거! +10점 · 걸림 그대로');
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>초록 바다거북의 바다 지키기</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
-    break;
-  }
-}
-document.addEventListener('keydown',e=>{if(Object.hasOwn(vectors,e.key)){e.preventDefault();move(e.key);}});
-for(const btn of document.querySelectorAll('[data-key]')){
-  btn.addEventListener('pointerdown',e=>{btn.setPointerCapture(e.pointerId);clearInterval(hold);move(btn.dataset.key);hold=setInterval(()=>move(btn.dataset.key),85);});
-  btn.addEventListener('lostpointercapture',()=>clearInterval(hold));
-  btn.addEventListener('click',e=>{if(e.detail===0)move(btn.dataset.key);});
-}
-$('extra').onchange=()=>{$('bag').hidden=finished||!$('extra').checked;$('bag-key').hidden=!$('extra').checked;};
-$('restart').onclick=reset;reset();
-</script></body></html>
+
+    body {
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: linear-gradient(180deg, #06253b 0%, #0a3d5c 50%, #051c2e 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+
+    .game-wrapper {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(5, 29, 46, 0.82);
+      border: 1px solid rgba(114, 214, 255, 0.3);
+      border-radius: 16px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .stat-badge span.value {
+      color: #7ef9ff;
+      font-size: 17px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #d6f5ff;
+    }
+
+    .progress-bar {
+      width: 140px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #42d392, #22d3ee);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .lives-display {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 18px;
+    }
+
+    .sound-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .sound-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .sound-btn:active {
+      transform: scale(0.96);
+    }
+
+    .stage-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(126, 249, 255, 0.35);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+      background: #0b3c58;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: rgba(4, 24, 39, 0.72);
+      backdrop-filter: blur(5px);
+      transition: opacity 0.3s ease;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-card {
+      max-width: 520px;
+      background: rgba(8, 42, 66, 0.9);
+      border: 1px solid rgba(126, 249, 255, 0.35);
+      border-radius: 22px;
+      padding: 28px 30px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .overlay-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(66, 211, 146, 0.2);
+      color: #6ef7b5;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      border: 1px solid rgba(110, 247, 181, 0.35);
+    }
+
+    .overlay-badge.danger {
+      background: rgba(255, 99, 99, 0.2);
+      color: #ff9c9c;
+      border-color: rgba(255, 130, 130, 0.4);
+    }
+
+    .overlay h1 {
+      font-size: clamp(24px, 4vw, 34px);
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+
+    .overlay p {
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.6;
+      color: #d8f1ff;
+      margin-bottom: 18px;
+    }
+
+    .rules-list {
+      list-style: none;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #e6f7ff;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #2ecc71, #00b4d8);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 32px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 180, 216, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(0, 180, 216, 0.5);
+    }
+
+    .primary-btn:active {
+      transform: translateY(0);
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(5, 29, 46, 0.8);
+      border: 1px solid rgba(114, 214, 255, 0.25);
+      border-radius: 16px;
+      padding: 12px 18px;
+    }
+
+    .controls-hint {
+      font-size: 14px;
+      color: #bde8ff;
+      line-height: 1.5;
+    }
+
+    .controls-hint strong {
+      color: #ffffff;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 48px);
+      gap: 6px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .arrow-btn {
+      width: 52px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid rgba(126, 249, 255, 0.4);
+      background: linear-gradient(180deg, rgba(34, 152, 204, 0.45), rgba(14, 78, 114, 0.75));
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      transition: transform 0.08s ease, background 0.1s ease;
+      touch-action: none;
+    }
+
+    .arrow-btn:active,
+    .arrow-btn.active {
+      transform: scale(0.92);
+      background: linear-gradient(180deg, #38bdf8, #0284c7);
+      border-color: #ffffff;
+    }
+
+    .arrow-up { grid-column: 2; grid-row: 1; }
+    .arrow-left { grid-column: 1; grid-row: 2; }
+    .arrow-down { grid-column: 2; grid-row: 2; }
+    .arrow-right { grid-column: 3; grid-row: 2; }
+
+    canvas { touch-action: none; }
+    .overlay.hidden { visibility: hidden; }
+    .extra-option { display: block; margin-top: 5px; }
+    .controls-hint img { width: 23px; height: 23px; object-fit: contain; vertical-align: middle; }
+    .legend { margin-top: 6px; color: #fff; }
+    @media (max-width: 640px) {
+      .overlay { padding: 6px; overflow: auto; }
+      .overlay-card { padding: 10px 12px; }
+      .overlay-card h1 { font-size: 19px; }
+      .overlay-card p, .overlay-card li { font-size: 13px; }
+      .overlay-card .overlay-badge, .overlay-card .rules-list { display: none; }
+      .controls-bar {
+        flex-direction: column;
+        text-align: center;
+      }
+      .progress-bar {
+        width: 100px;
+      }
+      .hud {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <!-- 상단 상태바 -->
+    <div class="hud">
+      <div class="hud-group">
+        <div class="stat-badge">
+          점수 <span class="value" id="scoreText">0</span> / 100
+        </div>
+        <div class="progress-wrap">
+          <span>바다 청결도</span>
+          <div class="progress-bar">
+            <div class="progress-fill" id="cleanFill"></div>
+          </div>
+          <span id="cleanPercent">0%</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="stat-badge">
+          폐그물 충돌 <span class="value" id="hitText">0 / 3</span>
+          <span class="lives-display" id="livesIcons">💚💚💚</span>
+        </div>
+        <button class="sound-btn" id="soundToggle" type="button">🔊 소리 켜짐</button>
+      </div>
+    </div>
+
+    <!-- 게임 캔버스 영역 -->
+    <div class="stage-container">
+      <canvas id="gameCanvas" tabindex="0" aria-label="바다거북 게임 화면" width="960" height="540"></canvas>
+
+      <!-- 시작 / 종료 / 승리 오버레이 -->
+      <div class="overlay" id="overlay">
+        <div class="overlay-card">
+          <div class="overlay-badge" id="overlayBadge">해양 쓰레기 수거 작전</div>
+          <h1 id="overlayTitle">초록 바다거북의 바다 지키기</h1>
+          <p id="overlayDesc">
+            페트병을 모으고 폐그물을 피해요. 방향키를 누르면 바로 출발해요.
+          </p>
+          <ul class="rules-list" id="rulesList">
+            <li>🐢 <strong>조작:</strong> 키보드 방향키(또는 WASD) / 아래 화살표 버튼</li>
+            <li>🧴 <strong>쓰레기 수거:</strong> 하나당 <strong>+10점</strong> (바다가 점점 깨끗해져요)</li>
+            <li>🕸️ <strong>폐그물 주의:</strong> <strong>3번</strong> 걸리면 게임 종료</li>
+            <li>🏠 <strong>승리 조건:</strong> <strong>100점</strong> 달성 시 맑아진 바다에서 집으로 귀환!</li>
+          </ul>
+          <button class="primary-btn" id="startBtn" type="button">게임 시작하기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 컨트롤러 (화면 화살표 버튼) -->
+    <div class="controls-bar">
+      <div class="controls-hint">
+        <strong>조작 방법:</strong> 방향키나 WASD를 누르고 있으면 계속 헤엄쳐요. 마우스나 손가락으로 바다 위를 누르고 끌어도 돼요.
+        <div class="legend"><img src="페트병.png" alt=""> 페트병 +10점　<img src="폐그물.png" alt=""> 폐그물 걸림 +1</div>
+        <label class="extra-option"><input type="checkbox" id="extra"> 비닐봉지도 추가 (+10점)</label>
+        <button class="sound-btn" type="button" id="restart" hidden>처음부터</button>
+      </div>
+      <div class="dpad" aria-label="방향키 컨트롤러">
+        <button class="arrow-btn arrow-up" data-dir="up" type="button" aria-label="위로 이동">▲</button>
+        <button class="arrow-btn arrow-left" data-dir="left" type="button" aria-label="왼쪽으로 이동">◀</button>
+        <button class="arrow-btn arrow-down" data-dir="down" type="button" aria-label="아래로 이동">▼</button>
+        <button class="arrow-btn arrow-right" data-dir="right" type="button" aria-label="오른쪽으로 이동">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const scoreText = document.getElementById("scoreText");
+      const cleanFill = document.getElementById("cleanFill");
+      const cleanPercent = document.getElementById("cleanPercent");
+      const hitText = document.getElementById("hitText");
+      const livesIcons = document.getElementById("livesIcons");
+      const soundToggle = document.getElementById("soundToggle");
+
+      const overlay = document.getElementById("overlay");
+      const overlayBadge = document.getElementById("overlayBadge");
+      const overlayTitle = document.getElementById("overlayTitle");
+      const overlayDesc = document.getElementById("overlayDesc");
+      const rulesList = document.getElementById("rulesList");
+      const startBtn = document.getElementById("startBtn");
+
+      const WIDTH = canvas.width;
+      const HEIGHT = canvas.height;
+      const TARGET_SCORE = 100;
+      const MAX_NET_HITS = 3;
+
+      const files = {
+        turtle: "거북이.png", trash: "페트병.png", bag: "비닐봉지.png",
+        net: "폐그물.png", dirtyBg: "탁한바다.png", cleanBg: "맑은바다.png"
+      };
+      const assets = {};
+      function loadAssets() {
+        for (const [key, filename] of Object.entries(files)) {
+          const img = new Image();
+          const asset = { drawable: img, loaded: false };
+          assets[key] = asset;
+          img.onload = () => { asset.loaded = true; };
+          img.src = filename;
+        }
+      }
+
+      // 간단한 Web Audio 효과음
+      let soundEnabled = true;
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playCollectSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      }
+
+      function playHitSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.25);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      }
+
+      function playVictorySound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const now = ac.currentTime + i * 0.12;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        });
+      }
+
+      soundToggle.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        soundToggle.textContent = soundEnabled ? "🔊 소리 켜짐" : "🔇 소리 꺼짐";
+      });
+
+      // 입력 상태
+      const input = {
+        up: false,
+        down: false,
+        left: false,
+        right: false,
+      };
+
+      const keyMap = {
+        ArrowUp: "up",
+        ArrowDown: "down",
+        ArrowLeft: "left",
+        ArrowRight: "right",
+        KeyW: "up",
+        KeyS: "down",
+        KeyA: "left",
+        KeyD: "right",
+      };
+
+      let target = null;
+      let steeringId = null;
+      function aimAt(e) {
+        const rect = canvas.getBoundingClientRect();
+        target = { x: (e.clientX - rect.left) * WIDTH / rect.width,
+                   y: (e.clientY - rect.top) * HEIGHT / rect.height };
+      }
+      canvas.addEventListener("pointerdown", e => {
+        if (state !== "playing" || steeringId !== null || e.button !== 0) return;
+        canvas.setPointerCapture(e.pointerId);
+        steeringId = e.pointerId;
+        aimAt(e);
+      });
+      canvas.addEventListener("pointermove", e => { if (e.pointerId === steeringId) aimAt(e); });
+      canvas.addEventListener("lostpointercapture", e => {
+        if (e.pointerId === steeringId) { target = null; steeringId = null; }
+      });
+      function releaseInputs() {
+        if (steeringId !== null && canvas.hasPointerCapture(steeringId)) canvas.releasePointerCapture(steeringId);
+        target = null;
+        steeringId = null;
+        for (const dir of Object.keys(input)) { input[dir] = false; highlightButton(dir, false); }
+      }
+      window.addEventListener("blur", releaseInputs);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) releaseInputs(); });
+      window.addEventListener("keydown", (e) => {
+        if (state === "ready" && (keyMap[e.code] || (e.code === "Enter" && e.target === document.body))) {
+          e.preventDefault();
+          startGame();
+        }
+        if (state !== "playing") return;
+        const dir = keyMap[e.code];
+        if (dir) {
+          e.preventDefault();
+          target = null;
+          input[dir] = true;
+          highlightButton(dir, true);
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const dir = keyMap[e.code];
+        if (dir) {
+          input[dir] = false;
+          highlightButton(dir, false);
+        }
+      });
+
+      function highlightButton(dir, active) {
+        const btn = document.querySelector(`.arrow-btn[data-dir="${dir}"]`);
+        if (btn) btn.classList.toggle("active", active);
+      }
+
+      document.querySelectorAll(".arrow-btn").forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const startPress = (e) => {
+          e.preventDefault();
+          input[dir] = true;
+          target = null;
+          btn.setPointerCapture(e.pointerId);
+          btn.classList.add("active");
+        };
+        const endPress = (e) => {
+          e.preventDefault();
+          input[dir] = false;
+          btn.classList.remove("active");
+        };
+
+        btn.addEventListener("pointerdown", startPress);
+        btn.addEventListener("pointerup", endPress);
+        btn.addEventListener("lostpointercapture", endPress);
+        btn.addEventListener("pointercancel", endPress);
+      });
+
+      // 게임 상태
+      let state = "ready"; // ready | playing | winning | victory | gameover
+      let score = 0;
+      let netHits = 0;
+      let cleanRatio = 0; // 0 ~ 1 부드럽게 전환
+      let bgScrollX = 0;
+      let elapsedTime = 0;
+      let shakeTime = 0;
+      let trashTimer = 0;
+      let netTimer = 0;
+      let bubbleTimer = 0;
+      let winTimer = 0;
+
+      const player = {
+        x: 150,
+        y: HEIGHT / 2,
+        w: 112,
+        h: 78,
+        speed: 320,
+        vx: 0,
+        vy: 0,
+        invincibleTimer: 0,
+        tilt: 0,
+      };
+
+      let trashes = [];
+      let nets = [];
+      let bubbles = [];
+      let particles = [];
+      let floatingTexts = [];
+
+      function updateHUD() {
+        scoreText.textContent = score;
+        const pct = Math.min(100, Math.round((score / TARGET_SCORE) * 100));
+        cleanFill.style.width = `${pct}%`;
+        cleanPercent.textContent = `${pct}%`;
+
+        hitText.textContent = `${netHits} / ${MAX_NET_HITS}`;
+        const remain = Math.max(0, MAX_NET_HITS - netHits);
+        livesIcons.textContent = "💚".repeat(remain) + "🖤".repeat(MAX_NET_HITS - remain);
+      }
+
+      function resetGame() {
+        score = 0;
+        netHits = 0;
+        cleanRatio = 0;
+        bgScrollX = 0;
+        elapsedTime = 0;
+        shakeTime = 0;
+        trashTimer = 0.4;
+        netTimer = 1.6;
+        bubbleTimer = 0;
+        winTimer = 0;
+
+        player.x = 150;
+        player.y = HEIGHT / 2;
+        player.vx = 0;
+        player.vy = 0;
+        player.invincibleTimer = 0;
+        player.tilt = 0;
+
+        trashes = [];
+        nets = [];
+        particles = [];
+        floatingTexts = [];
+        bubbles = Array.from({ length: 18 }, () => ({
+          x: Math.random() * WIDTH,
+          y: Math.random() * HEIGHT,
+          r: 2 + Math.random() * 5,
+          speedY: 18 + Math.random() * 28,
+          speedX: 20 + Math.random() * 25,
+          alpha: 0.25 + Math.random() * 0.4,
+        }));
+
+        updateHUD();
+      }
+
+      function startGame() {
+        releaseInputs();
+        ensureAudio();
+        resetGame();
+        state = "playing";
+        document.getElementById("restart").hidden = false;
+        overlay.classList.add("hidden");
+        canvas.focus({ preventScroll: true });
+        spawnTrash(410, HEIGHT / 2, "trash");
+        spawnNet(790, HEIGHT / 2);
+      }
+
+      function showOverlay(mode) {
+        releaseInputs();
+        document.getElementById("restart").hidden = true;
+        overlay.classList.remove("hidden");
+        startBtn.focus({ preventScroll: true });
+        if (mode === "gameover") {
+          overlayBadge.textContent = "GAME OVER";
+          overlayBadge.className = "overlay-badge danger";
+          overlayTitle.textContent = "폐그물에 세 번 걸렸어요!";
+          overlayDesc.textContent = `최종 점수 ${score}점을 기록했습니다. 다시 도전해서 바다거북이 안전하게 집으로 돌아갈 수 있도록 도와주세요!`;
+          rulesList.style.display = "none";
+          startBtn.textContent = "다시 도전하기";
+        } else if (mode === "victory") {
+          overlayBadge.textContent = "MISSION COMPLETE";
+          overlayBadge.className = "overlay-badge";
+          overlayTitle.textContent = "바다가 깨끗해졌어요! 🎉";
+          overlayDesc.textContent =
+            "100점을 모아 해양 쓰레기를 모두 치웠습니다! 초록 바다거북이 맑아진 바다를 따라 무사히 집으로 돌아갔습니다.";
+          rulesList.style.display = "none";
+          startBtn.textContent = "한 번 더 플레이하기";
+        }
+      }
+
+      startBtn.addEventListener("click", startGame);
+      document.getElementById("restart").addEventListener("click", startGame);
+
+      const extra = document.getElementById("extra");
+      extra.addEventListener("change", () => {
+        if (!extra.checked) trashes = trashes.filter(t => t.kind !== "bag");
+      });
+      function spawnTrash(x, y, kind) {
+        const size = 56 + Math.random() * 14;
+        trashes.push({
+          x: x ?? WIDTH + size,
+          y: y ?? 70 + Math.random() * (HEIGHT - 150),
+          kind: kind ?? (extra.checked && Math.random() < 0.45 ? "bag" : "trash"),
+          w: size,
+          h: size,
+          speed: 170 + Math.random() * 85,
+          bobOffset: Math.random() * Math.PI * 2,
+          bobAmp: 12 + Math.random() * 14,
+          rot: (Math.random() - 0.5) * 0.4,
+          rotSpeed: (Math.random() - 0.5) * 0.8,
+        });
+      }
+
+      function spawnNet(x, y) {
+        const size = 86 + Math.random() * 20;
+        nets.push({
+          x: x ?? WIDTH + size,
+          y: y ?? 75 + Math.random() * (HEIGHT - 160),
+          w: size,
+          h: size,
+          speed: 195 + Math.random() * 95 + (score / TARGET_SCORE) * 40,
+          bobOffset: Math.random() * Math.PI * 2,
+          bobAmp: 10 + Math.random() * 12,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.7,
+        });
+      }
+
+      function spawnParticles(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const speed = 60 + Math.random() * 150;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: 3 + Math.random() * 4,
+            color,
+            life: 0.5 + Math.random() * 0.35,
+            maxLife: 0.85,
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color) {
+        floatingTexts.push({
+          x,
+          y,
+          text,
+          color,
+          life: 0.9,
+          maxLife: 0.9,
+        });
+      }
+
+      function checkCircleHit(a, b, aRadius, bRadius) {
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const dist = Math.hypot(dx, dy);
+        return dist < aRadius + bRadius;
+      }
+
+      function update(dt) {
+        elapsedTime += dt;
+
+        // 바다 청결도 부드럽게 보간
+        const targetClean = state === "winning" || state === "victory" ? 1 : Math.min(1, score / TARGET_SCORE);
+        cleanRatio += (targetClean - cleanRatio) * Math.min(1, dt * 3.5);
+
+        if (shakeTime > 0) {
+          shakeTime = Math.max(0, shakeTime - dt);
+        }
+
+        // 배경 스크롤
+        const scrollSpeed = state === "playing" ? 115 : state === "winning" ? 75 : 35;
+        bgScrollX = (bgScrollX + scrollSpeed * dt) % (WIDTH * 2);
+
+        // 배경 기포 업데이트
+        bubbles.forEach((b) => {
+          b.y -= b.speedY * dt;
+          b.x -= b.speedX * dt;
+          if (b.y < -10) {
+            b.y = HEIGHT + 10;
+            b.x = Math.random() * WIDTH;
+          }
+          if (b.x < -10) {
+            b.x = WIDTH + 10;
+          }
+        });
+
+        // 파티클 업데이트
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // 플로팅 텍스트 업데이트
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 45 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        if (state === "playing") {
+          // 플레이어 이동
+          let moveX = 0;
+          let moveY = 0;
+          if (input.left) moveX -= 1;
+          if (input.right) moveX += 1;
+          if (input.up) moveY -= 1;
+          if (input.down) moveY += 1;
+
+          if (moveX !== 0 && moveY !== 0) {
+            const inv = 1 / Math.SQRT2;
+            moveX *= inv;
+            moveY *= inv;
+          }
+
+          if (target) {
+            const dx = target.x - player.x, dy = target.y - player.y;
+            const scale = Math.max(Math.hypot(dx, dy), dt * player.speed, 1);
+            moveX = dx / scale;
+            moveY = dy / scale;
+          }
+          player.vx = moveX * player.speed;
+          player.vy = moveY * player.speed;
+          player.x += player.vx * dt;
+          player.y += player.vy * dt;
+
+          const marginX = player.w * 0.5 + 10;
+          const marginY = player.h * 0.5 + 14;
+          player.x = Math.max(marginX, Math.min(WIDTH - marginX, player.x));
+          player.y = Math.max(marginY, Math.min(HEIGHT - marginY, player.y));
+
+          const targetTilt = moveY * 0.16;
+          player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 10);
+
+          if (player.invincibleTimer > 0) {
+            player.invincibleTimer = Math.max(0, player.invincibleTimer - dt);
+          }
+
+          // 거북이 수영 거품
+          bubbleTimer -= dt;
+          if (bubbleTimer <= 0) {
+            bubbleTimer = 0.22;
+            bubbles.push({
+              x: player.x - player.w * 0.42,
+              y: player.y + (Math.random() - 0.5) * 20,
+              r: 2.5 + Math.random() * 3.5,
+              speedY: 22 + Math.random() * 20,
+              speedX: 55 + Math.random() * 30,
+              alpha: 0.55,
+            });
+            if (bubbles.length > 40) bubbles.shift();
+          }
+
+          // 쓰레기 생성
+          trashTimer -= dt;
+          if (trashTimer <= 0) {
+            spawnTrash();
+            trashTimer = 1.1 + Math.random() * 0.7;
+          }
+
+          // 폐그물 생성
+          netTimer -= dt;
+          if (netTimer <= 0) {
+            spawnNet();
+            netTimer = 1.7 + Math.random() * 1.1;
+          }
+
+          // 쓰레기 이동 & 충돌 체크
+          for (let i = trashes.length - 1; i >= 0; i--) {
+            const t = trashes[i];
+            t.x -= t.speed * dt;
+            t.y += Math.sin(elapsedTime * 3 + t.bobOffset) * t.bobAmp * dt;
+            t.rot += t.rotSpeed * dt;
+
+            if (checkCircleHit(player, t, 42, t.w * 0.42)) {
+              trashes.splice(i, 1);
+              score = Math.min(TARGET_SCORE, score + 10);
+              updateHUD();
+              playCollectSound();
+              spawnParticles(t.x, t.y, "#6ef7b5", 16);
+              addFloatingText(t.x, t.y - 10, "+10점", "#7ef9ff");
+
+              if (score >= TARGET_SCORE) {
+                startWinningSequence();
+                return;
+              }
+              continue;
+            }
+
+            if (t.x < -t.w) trashes.splice(i, 1);
+          }
+
+          // 폐그물 이동 & 충돌 체크
+          for (let i = nets.length - 1; i >= 0; i--) {
+            const n = nets[i];
+            n.x -= n.speed * dt;
+            n.y += Math.sin(elapsedTime * 2.2 + n.bobOffset) * n.bobAmp * dt;
+            n.rot += n.rotSpeed * dt;
+
+            if (
+              player.invincibleTimer <= 0 &&
+              checkCircleHit(player, n, 32, n.w * 0.34)
+            ) {
+              nets.splice(i, 1);
+              netHits += 1;
+              player.invincibleTimer = 1.5;
+              shakeTime = 0.35;
+              updateHUD();
+              playHitSound();
+              spawnParticles(player.x, player.y, "#ff7b7b", 20);
+              addFloatingText(player.x, player.y - 25, `폐그물! (${netHits}/3)`, "#ff9494");
+
+              if (netHits >= MAX_NET_HITS) {
+                state = "gameover";
+                showOverlay("gameover");
+                return;
+              }
+              continue;
+            }
+
+            if (n.x < -n.w) nets.splice(i, 1);
+          }
+        } else if (state === "winning") {
+          // 100점 달성: 깨끗해진 바다에서 거북이가 오른쪽 집으로 헤엄쳐 귀환
+          winTimer += dt;
+          const homeX = WIDTH - 125;
+          const homeY = HEIGHT * 0.56;
+          player.x += (homeX - player.x) * Math.min(1, dt * 1.9);
+          player.y += (homeY - player.y) * Math.min(1, dt * 2.2);
+          player.tilt = Math.sin(elapsedTime * 5) * 0.06;
+
+          if (Math.random() < 0.25) {
+            spawnParticles(
+              player.x + (Math.random() - 0.5) * 60,
+              player.y + (Math.random() - 0.5) * 40,
+              Math.random() > 0.5 ? "#7ef9ff" : "#ffe066",
+              3
+            );
+          }
+
+          if (winTimer >= 2.6) {
+            state = "victory";
+            showOverlay("victory");
+          }
+        }
+      }
+
+      function startWinningSequence() {
+        state = "winning";
+        winTimer = 0;
+        // 남아있는 쓰레기와 폐그물 모두 정화 이펙트와 함께 제거
+        trashes.forEach((t) => spawnParticles(t.x, t.y, "#7ef9ff", 10));
+        nets.forEach((n) => spawnParticles(n.x, n.y, "#ffffff", 10));
+        trashes = [];
+        nets = [];
+        playVictorySound();
+        addFloatingText(WIDTH / 2, HEIGHT * 0.35, "바다가 깨끗해졌어요!", "#ffe066");
+      }
+
+      // 배경을 끊김 없이 좌우 스크롤 (거울 타일링으로 이음새 제거)
+      function drawScrollingBackground(img, alpha) {
+        if (alpha <= 0.005) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        const offset = Math.floor(bgScrollX);
+        if (img) {
+          for (let tile = Math.floor(offset / WIDTH); tile <= Math.floor(offset / WIDTH) + 1; tile++) {
+            ctx.save();
+            ctx.translate(tile * WIDTH - offset + (tile % 2 ? WIDTH : 0), 0);
+            ctx.scale(tile % 2 ? -1 : 1, 1);
+            ctx.drawImage(img, 0, 0, WIDTH + 1, HEIGHT);
+            ctx.restore();
+          }
+        } else {
+          const grad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+          if (alpha === cleanRatio) {
+            grad.addColorStop(0, "#38bdf8");
+            grad.addColorStop(1, "#0369a1");
+          } else {
+            grad.addColorStop(0, "#2c4c4b");
+            grad.addColorStop(1, "#10282c");
+          }
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        }
+
+        ctx.restore();
+      }
+
+      function drawSprite(asset, x, y, w, h, rot = 0, fallbackFn) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+
+        if (asset && asset.loaded && asset.drawable) {
+          ctx.drawImage(asset.drawable, -w / 2, -h / 2, w, h);
+        } else if (fallbackFn) {
+          fallbackFn(w, h);
+        }
+
+        ctx.restore();
+      }
+
+      function drawTurtleHome(progress) {
+        const homeX = WIDTH - 115 + (1 - progress) * 180;
+        const homeY = HEIGHT * 0.62;
+
+        ctx.save();
+        ctx.translate(homeX, homeY);
+
+        // 따뜻한 빛무리
+        const glow = ctx.createRadialGradient(0, -10, 10, 0, -10, 110);
+        glow.addColorStop(0, "rgba(255, 240, 150, 0.7)");
+        glow.addColorStop(1, "rgba(255, 240, 150, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, -10, 110, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 산호 둥지 / 집 아치
+        ctx.fillStyle = "#ff9f68";
+        ctx.beginPath();
+        ctx.arc(0, 25, 62, Math.PI, 0);
+        ctx.fill();
+
+        ctx.fillStyle = "#164e63";
+        ctx.beginPath();
+        ctx.arc(0, 25, 36, Math.PI, 0);
+        ctx.fill();
+
+        // 팻말
+        ctx.fillStyle = "#fef08a";
+        ctx.strokeStyle = "#854d0e";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(-52, -72, 104, 34, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#713f12";
+        ctx.font = "bold 16px Pretendard, Malgun Gothic, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🏠 거북이 집", 0, -55);
+
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+
+        // 충돌 시 화면 흔들림
+        if (shakeTime > 0) {
+          const intensity = (shakeTime / 0.35) * 9;
+          ctx.translate(
+            (Math.random() - 0.5) * intensity,
+            (Math.random() - 0.5) * intensity
+          );
+        }
+
+        // 1. 오염된 바다 배경 + 점수에 따라 깨끗한 바다 배경으로 크로스페이드
+        drawScrollingBackground(
+          assets.dirtyBg && assets.dirtyBg.loaded ? assets.dirtyBg.drawable : null,
+          1
+        );
+        drawScrollingBackground(
+          assets.cleanBg && assets.cleanBg.loaded ? assets.cleanBg.drawable : null,
+          cleanRatio
+        );
+
+        // 바다 오염도에 따른 탁한 필터 (점수가 오를수록 맑아짐)
+        if (cleanRatio < 1) {
+          ctx.fillStyle = `rgba(18, 42, 34, ${(1 - cleanRatio) * 0.24})`;
+          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        }
+
+        // 2. 물방울(기포)
+        bubbles.forEach((b) => {
+          ctx.save();
+          ctx.globalAlpha = b.alpha;
+          ctx.strokeStyle = "#e0f7ff";
+          ctx.fillStyle = "rgba(224, 247, 255, 0.22)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // 3. 승리 연출 시 거북이 집 표시
+        if (state === "winning" || state === "victory") {
+          const homeProgress = Math.min(1, winTimer / 1.2);
+          drawTurtleHome(homeProgress);
+        }
+
+        // 4. 떠다니는 쓰레기
+        trashes.forEach((t) => {
+          drawSprite(assets[t.kind], t.x, t.y, t.w, t.h, t.rot, (w, h) => {
+            ctx.fillStyle = "#93c5fd";
+            ctx.fillRect(-w * 0.25, -h * 0.4, w * 0.5, h * 0.8);
+          });
+        });
+
+        // 5. 폐그물
+        nets.forEach((n) => {
+          drawSprite(assets.net, n.x, n.y, n.w, n.h, n.rot, (w, h) => {
+            ctx.strokeStyle = "#d6b88d";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(-w * 0.35, -h * 0.35, w * 0.7, h * 0.7);
+          });
+        });
+
+        // 6. 초록 바다거북 (무적 시간 동안 깜빡임)
+        const blinkHidden =
+          player.invincibleTimer > 0 && Math.floor(player.invincibleTimer * 14) % 2 === 0;
+        if (!blinkHidden) {
+          const stroke = Math.sin(elapsedTime * 6);
+          const swimBob = stroke * 4;
+          drawSprite(
+            assets.turtle,
+            player.x,
+            player.y + swimBob,
+            player.w,
+            player.h * (1 + stroke * 0.035),
+            player.tilt + stroke * 0.035,
+            (w, h) => {
+              ctx.fillStyle = "#22c55e";
+              ctx.beginPath();
+              ctx.ellipse(0, 0, w * 0.4, h * 0.32, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          );
+        }
+
+        // 7. 파티클 이펙트
+        particles.forEach((p) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // 8. 점수/경고 플로팅 텍스트
+        floatingTexts.forEach((ft) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.font = "800 22px Pretendard, Malgun Gothic, sans-serif";
+          ctx.textAlign = "center";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      // 메인 게임 루프
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      loadAssets();
+      resetGame();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
