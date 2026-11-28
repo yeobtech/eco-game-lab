@@ -301,3 +301,17 @@ html:not(.landing) #home>.hero,html:not(.landing) #home>.journey { display:none;
 .role-review li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 9px 0; font-size: 14px; }
 .role-review img { width: 28%; max-width: 108px; height: auto; border-radius: 6px; }
 .role-review code { display: block; overflow-wrap: anywhere; font-size: .85em; color: var(--muted); }
+
+.run-guide { margin-top: 26px; scroll-margin-top: 105px; }
+.run-guide h3 { font-size: clamp(22px, 2.4vw, 30px); }
+.run-guide > p { margin-top: 5px; color: var(--muted); }
+.run-guide h4 { font-size: 19px; margin: 24px 0 9px; color: var(--green); }
+.run-guide ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; list-style: none; padding: 0; }
+.run-guide li { min-width: 0; padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+.run-guide h5 { display: flex; gap: 8px; align-items: baseline; font-size: 16px; margin: 0 0 10px; }
+.run-guide h5 span { flex: none; padding: 1px 7px; font-size: 14px; color: white; background: var(--green); border-radius: 6px; }
+.run-shot { display: grid; place-items: center; height: 168px; padding: 4px; border: 1px solid #dce5da; border-radius: 6px; background: #f6f8f5; cursor: zoom-in; }
+.run-shot img { display: block; width: auto; max-width: 100%; height: auto; max-height: 158px; object-fit: contain; }
+.run-guide li p { margin: 10px 0 0; font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
+.run-guide li p a { color: var(--green); text-decoration: underline; }
+.run-guide kbd { font: inherit; font-size: .9em; padding: 0 3px; border: 1px solid #ccd7ca; border-radius: 3px; background: #f7f8f5; }

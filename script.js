@@ -187,7 +187,7 @@
       ${field('rules', 'fail', '실패 조건', '장애물에 3번 부딪히면 게임이 종료돼.', true)}
       ${field('rules', 'win', '성공 조건', '100점을 모으면 바다가 깨끗해지며 승리해.', true)}</div><h3 class="card-title own-rules">내 게임 제작 프롬프트</h3>
       <pre class="prompt-output" id="output-rules" tabindex="0"></pre><div class="tool-row">${button('프롬프트 복사','copy','copy','primary','rules')}<a class="btn btn-outline" href="${gemini}" target="_blank" rel="noopener noreferrer">Gemini 열기</a></div>
-      <p class="card-note">① 원본 네 장을 한 폴더에 모으고 2단계에서 각 역할에 맞는 파일을 선택하세요. 아래 프롬프트의 파일명과 그림을 확인하세요.<br>② Gemini에 같은 이미지 4개를 첨부하고 프롬프트를 보내세요.<br>③ 답변의 HTML 코드 블록 안쪽만 복사해 메모장에 붙여 넣으세요. 파일 형식을 ‘모든 파일’, 인코딩을 ‘UTF-8’로 고른 뒤 이미지와 같은 폴더에 game.html로 저장하세요.<br>④ game.html을 두 번 눌러 플레이하세요.</p></div>${reference('참고할 게임 규칙 예시', `<figure class="topic-scene"><img data-example-scene alt=""><figcaption data-example-caption></figcaption></figure><p class="prompt-output" id="rules-reference"></p>`)}</div>`;
+      <a class="guide-link" href="#run-guide">그림으로 따라 하기 · 파일 준비부터 게임 실행까지 ↓</a></div>${reference('참고할 게임 규칙 예시', `<figure class="topic-scene"><img data-example-scene alt=""><figcaption data-example-caption></figcaption></figure><p class="prompt-output" id="rules-reference"></p>`)}</div>`;
   }
 
   function renderGallery() {
