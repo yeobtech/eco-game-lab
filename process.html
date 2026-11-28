@@ -8,6 +8,7 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="copy.js" defer></script>
+  <script src="alpha-guide.js" defer></script>
   <script src="content.js" defer></script>
   <script src="interface.js" defer></script>
   <script src="process.js" defer></script>
@@ -114,17 +115,10 @@
             <h3>비닐봉지 · 추가 활동 · 수거하면 +10점</h3><img class="solo-sprite" src="assets/objects/bag.png" alt="비닐봉지">
             <pre id="prompt-bag" class="prompt-output" tabindex="0">비닐봉지 한 개만 기존 그림체로 그려줘. 추가 활동 · 수거하면 +10점에 쓸 그림이야. 다른 물체와 글자는 생략해줘. 바깥 여백은 알파 0인 RGBA PNG 파일로 내보내줘. 체크무늬는 그리지 마. 검사할 수 없으면 투명도 미확인이라고 알려줘.</pre><button class="btn btn-soft" type="button" data-copy="prompt-bag">비닐봉지 프롬프트 복사</button></div>
 
-          <p class="guide-result"><strong>PNG는 파일 형식이에요. 배경까지 투명하다는 뜻은 아니에요.</strong>워크북에서 미리보기 바탕색을 바꿔 보세요. 물체 주변과 그물코로 새 바탕색이 보여야 해요. 회색 격자나 흰 사각형이 그대로 남으면 아래 문장으로 수정을 요청하세요. 도구가 투명하게 내보낼 수 없다면 이미지 편집기에서 배경을 지우고 투명 PNG로 내보낸 뒤 다시 선택하세요.</p>
-          <details class="more-prompt">
-            <summary>체크무늬가 남았을 때 쓸 수정 프롬프트</summary>
-            <div class="guide-prompt">
-              <h3>투명 배경 다시 요청하기</h3>
-              <pre id="prompt-alpha" class="prompt-output" tabindex="0">첨부한 원본에서 물체의 위치와 윤곽, 밝은 부분을 유지해줘. 그림에 박힌 체크무늬와 바탕만 제거하고 같은 크기로 내보내줘. 내려받을 수 있는 RGBA PNG 파일로 내보내줘. 물체 사이와 바깥 여백은 완전히 투명하게(알파 0), 몸체와 밝은 무늬는 원래 색과 불투명도를 유지해줘. 체크무늬·단색 배경·그림자·글자는 그리지 마. 저장한 파일의 투명 픽셀을 검사할 수 있으면 결과를 알려줘. 검사할 수 없으면 “투명도 미확인”, 투명 파일 출력이 불가능하면 그 제한을 알려줘.</pre>
-              <button class="btn btn-soft" type="button" data-copy="prompt-alpha" aria-label="투명 배경 다시 요청하기 복사">프롬프트 복사</button>
-            </div>
-          </details><a class="guide-link" href="index.html#step2">워크북 2단계에서 내 프롬프트 작성하기 →</a>
         </div>
       </div>
+      <div class="alpha-guide"><h3>체크무늬가 남았을 때 · 실제 배경 제거 전후</h3><div data-alpha-guide></div></div>
+      <a class="guide-link" href="index.html#step2">워크북 2단계에서 내 그림 확인하기 →</a>
     </section>
     <section class="guide-card" id="game" aria-labelledby="heading-game">
       <div class="guide-title"><span class="step-badge">과정 4</span>
