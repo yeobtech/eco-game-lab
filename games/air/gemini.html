@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>노란 정비 로봇의 대기 오염 해결 시뮬레이션</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+  body {
+    background-color: #181c24;
+    color: #f1f5f9;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .game-wrapper {
+    width: 100%;
+    max-width: 980px;
+    background: #222834;
+    border: 2px solid #384152;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+  /* 상단 상태바 */
+  .hud-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #141820;
+    padding: 12px 20px;
+    border-bottom: 2px solid #333c4d;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .hud-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #facc15;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hud-stats {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+  .stat-badge {
+    background: #272f3d;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #3f4a5e;
+  }
+  .stat-badge span.val {
+    color: #38bdf8;
+    font-size: 1.05rem;
+  }
+  .stat-badge.danger span.val {
+    color: #f87171;
+  }
+  .stat-badge.safe span.val {
+    color: #4ade80;
+  }
+
+  /* 캔버스 영역 */
+  .canvas-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #111;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* 누락 파일 경고 배너 */
+  .missing-alert {
+    display: none;
+    background: #7f1d1d;
+    color: #fecaca;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    border-bottom: 1px solid #ef4444;
+  }
+
+  /* 하단 컨트롤 및 비교 패널 */
+  .control-panel {
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 16px;
+    background: #1e232e;
+  }
+  @media (max-width: 768px) {
+    .control-panel {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .panel-box {
+    background: #272e3b;
+    border: 1px solid #3b4559;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .panel-box h3 {
+    font-size: 0.95rem;
+    color: #93c5fd;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* 공장 필터 버튼 그룹 */
+  .factory-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .factory-btn {
+    background: #1c222d;
+    border: 2px solid #475569;
+    color: #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .factory-btn:hover:not(:disabled) {
+    border-color: #38bdf8;
+    background: #252e3d;
+  }
+  .factory-btn.active {
+    background: #1e3a8a;
+    border-color: #60a5fa;
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.45);
+  }
+  .factory-btn.wind-target {
+    border-top: 4px solid #f59e0b;
+  }
+  .factory-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .f-name {
+    font-weight: 800;
+    font-size: 0.95rem;
+  }
+  .f-info {
+    font-size: 0.8rem;
+    color: #cbd5e1;
+  }
+  .f-wind {
+    font-size: 0.75rem;
+    color: #fbbf24;
+    font-weight: bold;
+    min-height: 16px;
+  }
+  .f-status {
+    font-size: 0.8rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #334155;
+    color: #94a3b8;
+  }
+  .factory-btn.active .f-status {
+    background: #2563eb;
+    color: #ffffff;
+  }
+
+  /* 하루 가동 및 리셋 버튼 */
+  .action-row {
+    display: flex;
+    gap: 10px;
+  }
+  .run-btn {
+    flex: 1;
+    background: #eab308;
+    color: #111827;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .run-btn:hover:not(:disabled) {
+    background: #facc15;
+  }
+  .run-btn:disabled {
+    background: #4b5563;
+    color: #9ca3af;
+    cursor: not-allowed;
+  }
+  .reset-btn {
+    background: #374151;
+    color: #f3f4f6;
+    border: 1px solid #4b5563;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .reset-btn:hover {
+    background: #4b5563;
+  }
+
+  /* 비교 테이블 & 로그 */
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    margin-bottom: 8px;
+  }
+  .compare-table th, .compare-table td {
+    border: 1px solid #3b4559;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .compare-table th {
+    background: #1c222d;
+    color: #cbd5e1;
+  }
+  .highlight-pred {
+    color: #38bdf8;
+    font-weight: bold;
+  }
+  .highlight-actual {
+    color: #4ade80;
+    font-weight: bold;
+  }
+  .log-box {
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    background: #181d26;
+    padding: 8px 10px;
+    border-radius: 6px;
+    min-height: 48px;
+    line-height: 1.45;
+    border-left: 3px solid #facc15;
+  }
+</style>
+</head>
+<body>
+
+<div class="game-wrapper">
+  <!-- 누락 이미지 안내 -->
+  <div id="missingAlert" class="missing-alert"></div>
+
+  <!-- 상단 HUD -->
+  <div class="hud-header">
+    <div class="hud-title">
+      <span>🤖 노란 정비 로봇 · 대기 오염 방어 시뮬레이션</span>
+    </div>
+    <div class="hud-stats">
+      <div class="stat-badge">진행 날짜: <span id="dayDisplay" class="val">1 / 5일</span></div>
+      <div class="stat-badge">남은 필터: <span id="filterLeftDisplay" class="val">2개</span></div>
+      <div class="stat-badge" id="cumBadge">실제 누적 노출: <span id="cumDisplay" class="val">0</span> / 10</div>
+    </div>
+  </div>
+
+  <!-- 메인 캔버스 -->
+  <div class="canvas-container">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+  </div>
+
+  <!-- 하단 조작 및 예상/실제 비교 패널 -->
+  <div class="control-panel">
+    <!-- 좌측: 필터 배치 및 하루 가동 -->
+    <div class="panel-box">
+      <h3>
+        <span>1. 필터 배치 (최대 2개) &amp; 하루 가동</span>
+        <span id="windBanner" style="color:#fbbf24; font-size:0.85rem;">💨 마을 방향 바람: 2번 공장 (노출 2배)</span>
+      </h3>
+
+      <div class="factory-buttons">
+        <button type="button" class="factory-btn" id="btnF0" onclick="toggleFilter(0)">
+          <span class="f-name">1번 공장</span>
+          <span class="f-info" id="infoF0">기본 배출: 4</span>
+          <span class="f-wind" id="windF0"></span>
+          <span class="f-status" id="statF0">필터 없음</span>
+        </button>
+        <button type="button" class="factory-btn" id="btnF1" onclick="toggleFilter(1)">
+          <span class="f-name">2번 공장</span>
+          <span class="f-info" id="infoF1">기본 배출: 2</span>
+          <span class="f-wind" id="windF1">💨 바람 방향 (×2)</span>
+          <span class="f-status" id="statF1">필터 없음</span>
+        </button>
+        <button type="button" class="factory-btn" id="btnF2" onclick="toggleFilter(2)">
+          <span class="f-name">3번 공장</span>
+          <span class="f-info" id="infoF2">기본 배출: 1</span>
+          <span class="f-wind" id="windF2"></span>
+          <span class="f-status" id="statF2">필터 없음</span>
+        </button>
+      </div>
+
+      <div class="action-row">
+        <button type="button" class="run-btn" id="runDayBtn" onclick="runDay()">▶ 하루 가동 (예보 적용 및 노출 누적)</button>
+        <button type="button" class="reset-btn" onclick="resetGame()">처음부터</button>
+      </div>
+    </div>
+
+    <!-- 우측: 배치 전 예상 결과 vs 가동 후 실제 변화 비교 -->
+    <div class="panel-box">
+      <h3>
+        <span>2. 배치 전 예상 결과 vs 가동 후 실제 변화</span>
+      </h3>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>구분</th>
+            <th>1번 공장</th>
+            <th>2번 공장</th>
+            <th>3번 공장</th>
+            <th>오늘 노출</th>
+            <th>누적 노출</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>배치 전 예상</strong><br><small>(먼지 구름 예보)</small></td>
+            <td id="predF0">4</td>
+            <td id="predF1">4</td>
+            <td id="predF2">1</td>
+            <td id="predToday" class="highlight-pred">+9</td>
+            <td id="predCum" class="highlight-pred">9 / 10</td>
+          </tr>
+          <tr>
+            <td><strong>가동 후 실제</strong><br><small>(직전 가동 결과)</small></td>
+            <td id="actF0">-</td>
+            <td id="actF1">-</td>
+            <td id="actF2">-</td>
+            <td id="actToday" class="highlight-actual">-</td>
+            <td id="actCum" class="highlight-actual">0 / 10</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="log-box" id="statusLog">
+        노란 정비 로봇이 대기 중입니다. 필터 2개를 공장에 배치해 예상 노출을 줄인 뒤 [하루 가동]을 누르세요.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 1. 날짜별 고정 데이터: [1번 배출, 2번 배출, 3번 배출], windFactory(1-based: 1, 2, 3)
+const SCHEDULE = [
+  { day: 1, base: [4, 2, 1], wind: 2 },
+  { day: 2, base: [2, 1, 5], wind: 1 },
+  { day: 3, base: [2, 3, 2], wind: 3 },
+  { day: 4, base: [1, 5, 3], wind: 1 },
+  { day: 5, base: [4, 2, 1], wind: 3 }
+];
+
+// 2. 첨부된 5장의 원본 파일명 그대로 연결 (같은 폴더)
+const ASSET_FILES = {
+  bgBefore: '해결전배경.webp',
+  bgAfter: '해결후배경.webp',
+  robot: '주인공.webp',
+  filter: '필터 부품.png',
+  dust: '먼지 구름.png'
+};
+
+const images = {};
+const missingFiles = [];
+let loadedCount = 0;
+const totalAssets = Object.keys(ASSET_FILES).length;
+
+function loadAssets() {
+  Object.entries(ASSET_FILES).forEach(([key, filename]) => {
+    const img = new Image();
+    img.onload = () => {
+      images[key] = img;
+      loadedCount++;
+      drawScene();
+    };
+    img.onerror = () => {
+      missingFiles.push(filename);
+      loadedCount++;
+      updateMissingBanner();
+      drawScene();
+    };
+    img.src = filename;
+  });
+}
+
+function updateMissingBanner() {
+  const alertEl = document.getElementById('missingAlert');
+  if (missingFiles.length > 0) {
+    alertEl.style.display = 'block';
+    alertEl.textContent = '⚠️ 누락된 이미지 파일 (game.html과 같은 폴더에 넣어주세요): ' + missingFiles.join(', ');
+  }
+}
+
+// 3. 게임 상태 변수
+let currentDayIdx = 0;        // 0 ~ 4 (1일 ~ 5일)
+let filters = [false, false, false];
+let cumulativeExposure = 0;
+let gameState = 'PLANNING';   // 'PLANNING' | 'ANIMATING' | 'VICTORY' | 'DEFEAT'
+let lastActualResult = null;  // 직전 가동 결과 저장
+
+// 애니메이션 및 로봇 위치 상태
+const CHIMNEY_POS = [
+  { x: 432, y: 215 }, // 1번 굴뚝
+  { x: 562, y: 215 }, // 2번 굴뚝
+  { x: 692, y: 215 }  // 3번 굴뚝
+];
+let robotPos = { x: 220, y: 390, targetX: 220, targetY: 390 };
+let dustParticles = [];
+let animTimer = 0;
+
+// 4. 노출 계산 함수 (필터 설치 시 0, 바람 부는 공장 2배)
+function calculateExposures(dayIdx, filterArr) {
+  const data = SCHEDULE[dayIdx];
+  const exposures = data.base.map((val, idx) => {
+    if (filterArr[idx]) return 0;
+    const isWind = (data.wind === idx + 1);
+    return isWind ? val * 2 : val;
+  });
+  const todaySum = exposures.reduce((a, b) => a + b, 0);
+  return { exposures, todaySum };
+}
+
+// 5. 필터 배치 행동 (물체 1: 필터 부품 -> 공장에 배치하기 -> 그 공장의 오늘 노출이 0)
+function toggleFilter(factoryIdx) {
+  if (gameState !== 'PLANNING') return;
+
+  if (filters[factoryIdx]) {
+    filters[factoryIdx] = false;
+  } else {
+    const activeCount = filters.filter(Boolean).length;
+    if (activeCount >= 2) {
+      // 이미 2개가 배치되어 있으면 안내 메시지 표시
+      document.getElementById('statusLog').textContent =
+        '⚠️ 필터 부품은 하루에 최대 2개까지만 배치할 수 있습니다. 기존 필터를 먼저 해제하세요.';
+      return;
+    }
+    filters[factoryIdx] = true;
+    // 노란 정비 로봇이 해당 공장 쪽으로 이동하는 연출 목표 설정
+    robotPos.targetX = CHIMNEY_POS[factoryIdx].x - 45;
+  }
+
+  updateUI();
+  drawScene();
+}
+
+// 6. 하루 가동 행동 (물체 2: 먼지 구름 -> 배출 예보 확인 -> 필터 없는 곳의 노출이 누적됨)
+function runDay() {
+  if (gameState !== 'PLANNING') return;
+
+  const dayData = SCHEDULE[currentDayIdx];
+  const { exposures, todaySum } = calculateExposures(currentDayIdx, filters);
+
+  // 물체 2 행동 결과 적용: 필터 없는 곳의 노출을 1회 누적
+  cumulativeExposure += todaySum;
+
+  lastActualResult = {
+    day: dayData.day,
+    exposures: [...exposures],
+    todaySum: todaySum,
+    cumAfter: cumulativeExposure
+  };
+
+  // 먼지 구름 연출 생성 (필터가 없는 공장에서만 먼지 구름 발생)
+  dustParticles = [];
+  exposures.forEach((exp, idx) => {
+    if (exp > 0) {
+      const isWind = (dayData.wind === idx + 1);
+      const count = Math.min(6, Math.max(2, exp));
+      for (let i = 0; i < count; i++) {
+        dustParticles.push({
+          x: CHIMNEY_POS[idx].x + (Math.random() - 0.5) * 24,
+          y: CHIMNEY_POS[idx].y - 30 - i * 18,
+          vx: isWind ? -1.4 - Math.random() * 0.8 : (Math.random() - 0.5) * 0.6,
+          vy: -0.6 - Math.random() * 0.5,
+          scale: isWind ? 0.95 : 0.72,
+          isWind: isWind
+        });
+      }
+    }
+  });
+
+  gameState = 'ANIMATING';
+  animTimer = 65; // 약 1.1초 연출 후 다음 날 또는 종료 판정
+  updateUI();
+}
+
+function finalizeDayStep() {
+  const completedDay = SCHEDULE[currentDayIdx].day;
+
+  // 누적 노출이 10을 넘으면 종료 (패배)
+  if (cumulativeExposure > 10) {
+    gameState = 'DEFEAT';
+    document.getElementById('statusLog').innerHTML =
+      `❌ <strong>[작전 실패]</strong> ${completedDay}일차 가동 후 누적 노출이 <strong>${cumulativeExposure}</strong>(10 초과)이 되어 마을이 오염되었습니다.`;
+    updateUI();
+    drawScene();
+    return;
+  }
+
+  // 5일이 끝났을 때 누적 노출이 10 이하이면 승리 & 맑은 하늘(해결후배경.webp) 표시
+  if (currentDayIdx === SCHEDULE.length - 1) {
+    gameState = 'VICTORY';
+    filters = [true, true, true]; // 맑은 하늘 배경의 3개 굴뚝 필터 상태와 동기화
+    document.getElementById('statusLog').innerHTML =
+      `🎉 <strong>[대기 오염 해결 완료!]</strong> 5일 동안 누적 노출 <strong>${cumulativeExposure}</strong>(10 이하)로 마을을 지켜냈습니다!`;
+    updateUI();
+    drawScene();
+    return;
+  }
+
+  // 다음 날짜로 진행
+  currentDayIdx++;
+  filters = [false, false, false];
+  dustParticles = [];
+  gameState = 'PLANNING';
+  robotPos.targetX = 220;
+
+  const nextData = SCHEDULE[currentDayIdx];
+  document.getElementById('statusLog').innerHTML =
+    `✅ <strong>${completedDay}일차 가동 완료!</strong> 실제 노출 +${lastActualResult.todaySum} 누적 (현재 총 ${cumulativeExposure}/10). ` +
+    `이제 <strong>${nextData.day}일차</strong> 필터 2개를 배치하세요.`;
+
+  updateUI();
+  drawScene();
+}
+
+function resetGame() {
+  currentDayIdx = 0;
+  filters = [false, false, false];
+  cumulativeExposure = 0;
+  gameState = 'PLANNING';
+  lastActualResult = null;
+  dustParticles = [];
+  robotPos = { x: 220, y: 390, targetX: 220, targetY: 390 };
+  document.getElementById('statusLog').textContent =
+    '시뮬레이션이 초기화되었습니다. 1일차 필터 2개를 공장에 배치해 예상 노출을 확인하세요.';
+  updateUI();
+  drawScene();
+}
+
+// 7. UI 및 비교표 업데이트
+function updateUI() {
+  const dayData = SCHEDULE[currentDayIdx];
+  const activeFiltersCount = filters.filter(Boolean).length;
+  const { exposures: predExp, todaySum: predSum } = calculateExposures(currentDayIdx, filters);
+  const predictedCum = cumulativeExposure + predSum;
+
+  // 상단 HUD
+  document.getElementById('dayDisplay').textContent = `${dayData.day} / 5일`;
+  document.getElementById('filterLeftDisplay').textContent =
+    gameState === 'VICTORY' ? '전부 가동 중' : `${2 - activeFiltersCount}개`;
+  document.getElementById('cumDisplay').textContent = cumulativeExposure;
+
+  const cumBadge = document.getElementById('cumBadge');
+  cumBadge.className = 'stat-badge ' + (cumulativeExposure > 10 ? 'danger' : (gameState === 'VICTORY' ? 'safe' : ''));
+
+  // 바람 안내 배너
+  document.getElementById('windBanner').textContent =
+    `💨 마을 방향 바람: ${dayData.wind}번 공장 (노출 2배)`;
+
+  // 공장 버튼 3개 업데이트
+  for (let i = 0; i < 3; i++) {
+    const btn = document.getElementById(`btnF${i}`);
+    const isWind = (dayData.wind === i + 1);
+    const hasFilter = filters[i];
+
+    btn.disabled = (gameState !== 'PLANNING');
+    btn.classList.toggle('active', hasFilter);
+    btn.classList.toggle('wind-target', isWind);
+
+    document.getElementById(`infoF${i}`).textContent = `기본 배출: ${dayData.base[i]}`;
+    document.getElementById(`windF${i}`).textContent = isWind ? '💨 마을 바람 (×2)' : '';
+    document.getElementById(`statF${i}`).textContent = hasFilter
+      ? '필터 장착 (노출 0)'
+      : `예상 노출: ${predExp[i]}`;
+  }
+
+  // 하루 가동 버튼
+  const runBtn = document.getElementById('runDayBtn');
+  runBtn.disabled = (gameState !== 'PLANNING');
+  if (gameState === 'PLANNING') {
+    runBtn.textContent = `▶ ${dayData.day}일차 가동 (예상 +${predSum} → 누적 ${predictedCum})`;
+  } else if (gameState === 'ANIMATING') {
+    runBtn.textContent = '⚙️ 필터 가동 및 배출 측정 중...';
+  } else if (gameState === 'VICTORY') {
+    runBtn.textContent = '✨ 5일 방어 성공 (맑은 하늘 달성)';
+  } else {
+    runBtn.textContent = '⚠️ 누적 노출 10 초과 (종료)';
+  }
+
+  // 비교표: 배치 전 예상 결과
+  if (gameState === 'VICTORY' || gameState === 'DEFEAT') {
+    document.getElementById('predF0').textContent = '-';
+    document.getElementById('predF1').textContent = '-';
+    document.getElementById('predF2').textContent = '-';
+    document.getElementById('predToday').textContent = '-';
+    document.getElementById('predCum').textContent = `${cumulativeExposure} / 10`;
+  } else {
+    document.getElementById('predF0').textContent = predExp[0];
+    document.getElementById('predF1').textContent = predExp[1];
+    document.getElementById('predF2').textContent = predExp[2];
+    document.getElementById('predToday').textContent = `+${predSum}`;
+    document.getElementById('predCum').textContent = `${predictedCum} / 10`;
+  }
+
+  // 비교표: 가동 후 실제 변화
+  if (lastActualResult) {
+    document.getElementById('actF0').textContent = lastActualResult.exposures[0];
+    document.getElementById('actF1').textContent = lastActualResult.exposures[1];
+    document.getElementById('actF2').textContent = lastActualResult.exposures[2];
+    document.getElementById('actToday').textContent = `+${lastActualResult.todaySum} (${lastActualResult.day}일차)`;
+    document.getElementById('actCum').textContent = `${lastActualResult.cumAfter} / 10`;
+  } else {
+    document.getElementById('actF0').textContent = '-';
+    document.getElementById('actF1').textContent = '-';
+    document.getElementById('actF2').textContent = '-';
+    document.getElementById('actToday').textContent = '-';
+    document.getElementById('actCum').textContent = '0 / 10';
+  }
+}
+
+// 8. 캔버스 렌더링 (source-over, globalAlpha = 1 준수, 배경 장식 충돌 판정 제외)
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+function drawScene() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 배경 그리기: 승리 시 해결후배경.webp, 진행/실패 시 해결전배경.webp
+  const activeBg = (gameState === 'VICTORY') ? images.bgAfter : images.bgBefore;
+  if (activeBg) {
+    ctx.drawImage(activeBg, 0, 0, canvas.width, canvas.height);
+  } else {
+    ctx.fillStyle = (gameState === 'VICTORY') ? '#38bdf8' : '#4b5563';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  const dayData = SCHEDULE[currentDayIdx];
+  const { exposures: predExp } = calculateExposures(currentDayIdx, filters);
+
+  // 굴뚝별 상태, 물체 1(필터 부품.png), 물체 2(먼지 구름.png) 렌더링
+  for (let i = 0; i < 3; i++) {
+    const pos = CHIMNEY_POS[i];
+    const isWind = (dayData.wind === i + 1);
+    const hasFilter = filters[i];
+
+    // 승리 전 상태에서 필터가 장착된 굴뚝에 물체 1 (필터 부품.png) 표시
+    if (gameState !== 'VICTORY' && hasFilter && images.filter) {
+      ctx.drawImage(images.filter, pos.x - 36, pos.y + 18, 72, 72);
+    }
+
+    // 배치 전 예보 상태(PLANNING)일 때 필터 없는 곳에 물체 2 (먼지 구름.png) 미리보기 표시
+    if (gameState === 'PLANNING' && !hasFilter && images.dust) {
+      const puffCount = isWind ? 2 : 1;
+      for (let p = 0; p < puffCount; p++) {
+        ctx.drawImage(
+          images.dust,
+          pos.x - 42 - p * 34,
+          pos.y - 78 - p * 22,
+          76,
+          64
+        );
+      }
+    }
+
+    // 공장 번호 및 배출량/예상 노출 HUD 카드
+    if (gameState !== 'VICTORY') {
+      const boxW = 114;
+      const boxH = 54;
+      const boxX = pos.x - boxW / 2;
+      const boxY = pos.y - 135;
+
+      ctx.fillStyle = hasFilter ? 'rgba(30, 58, 138, 0.88)' : 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeStyle = isWind ? '#f59e0b' : (hasFilter ? '#60a5fa' : '#94a3b8');
+      ctx.lineWidth = isWind ? 3 : 2;
+      roundRect(ctx, boxX, boxY, boxW, boxH, 8, true, true);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${i + 1}번 공장 (기본 ${dayData.base[i]})`, pos.x, boxY + 19);
+
+      if (hasFilter) {
+        ctx.fillStyle = '#93c5fd';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText('필터 가동 → 노출 0', pos.x, boxY + 40);
+      } else {
+        ctx.fillStyle = isWind ? '#fbbf24' : '#fca5a5';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(
+          isWind ? `💨 바람×2 → 노출 ${predExp[i]}` : `예상 노출: ${predExp[i]}`,
+          pos.x,
+          boxY + 40
+        );
+      }
+    }
+  }
+
+  // 하루 가동 애니메이션 중 날아가는 먼지 구름 (물체 2: 먼지 구름.png)
+  if (gameState === 'ANIMATING' && images.dust) {
+    dustParticles.forEach(p => {
+      const w = 84 * p.scale;
+      const h = 70 * p.scale;
+      ctx.drawImage(images.dust, p.x - w / 2, p.y - h / 2, w, h);
+    });
+  }
+
+  // 플레이어 캐릭터: 노란 정비 로봇 (주인공.webp) 원본 밝기(source-over, globalAlpha=1)로 그리기
+  if (images.robot) {
+    const rW = 115;
+    const rH = 115;
+    ctx.drawImage(images.robot, robotPos.x - rW / 2, robotPos.y - rH / 2, rW, rH);
+  }
+
+  // 게임 종료 오버레이 (승리 / 패배 배너)
+  if (gameState === 'VICTORY' || gameState === 'DEFEAT') {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    roundRect(ctx, 210, 40, 540, 86, 12, true, false);
+
+    ctx.textAlign = 'center';
+    if (gameState === 'VICTORY') {
+      ctx.fillStyle = '#4ade80';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('🎉 5일 방어 성공! 마을의 맑은 하늘을 되찾았습니다!', 480, 76);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(`최종 누적 노출: ${cumulativeExposure} / 10 (목표 달성)`, 480, 106);
+    } else {
+      ctx.fillStyle = '#f87171';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('⚠️ 누적 노출 10 초과! 대기 오염 방어 실패', 480, 76);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(`최종 누적 노출: ${cumulativeExposure} / 10 — [처음부터] 버튼으로 다시 도전하세요.`, 480, 106);
+    }
+  }
+
+  ctx.restore();
+}
+
+function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  ctx.lineTo(x + radius, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+  if (fill) ctx.fill();
+  if (stroke) ctx.stroke();
+}
+
+// 9. 메인 애니메이션 루프
+function gameLoop() {
+  let needsRedraw = false;
+
+  // 로봇 부드러운 이동
+  const dx = robotPos.targetX - robotPos.x;
+  if (Math.abs(dx) > 0.5) {
+    robotPos.x += dx * 0.14;
+    needsRedraw = true;
+  }
+
+  // 하루 가동 먼지 구름 이동 연출
+  if (gameState === 'ANIMATING') {
+    dustParticles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+    });
+    animTimer--;
+    needsRedraw = true;
+
+    if (animTimer <= 0) {
+      finalizeDayStep();
+    }
+  }
+
+  if (needsRedraw) {
+    drawScene();
+  }
+  requestAnimationFrame(gameLoop);
+}
+
+// 초기화 실행
+loadAssets();
+updateUI();
+drawScene();
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

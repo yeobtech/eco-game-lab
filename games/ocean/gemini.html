@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>초록 바다거북의 해양 쓰레기 수거 대작전</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
+    background-color: #0b1d26;
+    color: #ffffff;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  #game-wrapper {
+    position: relative;
+    width: 900px;
+    max-width: 98vw;
+    aspect-ratio: 16 / 9;
+    border: 3px solid #2c5e73;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    background: #13323e;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* 상단 HUD */
+  #hud {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .hud-box {
+    background: rgba(10, 28, 38, 0.78);
+    border: 2px solid rgba(126, 214, 223, 0.55);
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 18px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  }
+  .score-text {
+    color: #4cd137;
+  }
+  .net-text {
+    color: #ff6b6b;
+  }
+  /* 화면 화살표 버튼 컨트롤 */
+  #touch-controls {
+    position: absolute;
+    bottom: 16px;
+    right: 18px;
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(2, 52px);
+    gap: 6px;
+    z-index: 6;
+  }
+  .ctrl-btn {
+    background: rgba(15, 42, 56, 0.72);
+    border: 2px solid rgba(163, 228, 215, 0.65);
+    border-radius: 10px;
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    transition: background 0.1s, transform 0.08s;
+  }
+  .ctrl-btn:active, .ctrl-btn.active {
+    background: rgba(76, 209, 55, 0.75);
+    border-color: #ffffff;
+    transform: scale(0.94);
+  }
+  #btn-up { grid-column: 2; grid-row: 1; }
+  #btn-left { grid-column: 1; grid-row: 2; }
+  #btn-down { grid-column: 2; grid-row: 2; }
+  #btn-right { grid-column: 3; grid-row: 2; }
+
+  /* 안내 / 종료 / 승리 오버레이 */
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 22, 30, 0.84);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    z-index: 10;
+  }
+  #overlay.hidden {
+    display: none;
+  }
+  #overlay h1 {
+    font-size: 32px;
+    margin-bottom: 12px;
+    color: #7bed9f;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+  #overlay p {
+    font-size: 16px;
+    line-height: 1.6;
+    color: #dfe6e9;
+    max-width: 560px;
+    margin-bottom: 20px;
+  }
+  #missing-files-box {
+    background: rgba(192, 57, 43, 0.85);
+    border: 1px solid #ff7675;
+    border-radius: 8px;
+    padding: 10px 16px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    color: #fff;
+    display: none;
+  }
+  #action-btn {
+    background: #2ecc71;
+    color: #0b1d26;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 28px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(46, 204, 113, 0.45);
+    transition: transform 0.12s, background 0.15s;
+  }
+  #action-btn:hover {
+    background: #55efc4;
+    transform: translateY(-2px);
+  }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <canvas id="gameCanvas" width="900" height="506"></canvas>
+
+  <div id="hud">
+    <div class="hud-box">
+      <span>수거 점수:</span>
+      <span id="score-display" class="score-text">0 / 100점</span>
+    </div>
+    <div class="hud-box">
+      <span>폐그물 걸림:</span>
+      <span id="net-display" class="net-text">0 / 3회</span>
+    </div>
+  </div>
+
+  <!-- 화면 화살표 버튼 -->
+  <div id="touch-controls" aria-label="방향 이동 버튼">
+    <button type="button" class="ctrl-btn" id="btn-up" data-dir="up">▲</button>
+    <button type="button" class="ctrl-btn" id="btn-left" data-dir="left">◀</button>
+    <button type="button" class="ctrl-btn" id="btn-down" data-dir="down">▼</button>
+    <button type="button" class="ctrl-btn" id="btn-right" data-dir="right">▶</button>
+  </div>
+
+  <!-- 시작 / 결과 오버레이 -->
+  <div id="overlay">
+    <h1 id="overlay-title">초록 바다거북의 바다 구하기</h1>
+    <div id="missing-files-box"></div>
+    <p id="overlay-desc">
+      키보드 <strong>방향키</strong> 또는 오른쪽 아래 <strong>화살표 버튼</strong>을 누르고 있는 동안 부드럽게 헤엄칩니다.<br>
+      <strong>페트병</strong>을 수거해 <strong>100점</strong>을 모으면 바다가 깨끗해지고 집으로 돌아갑니다.<br>
+      <strong>폐그물</strong>에 3번 걸리면 게임이 종료됩니다.
+    </p>
+    <button type="button" id="action-btn">게임 시작</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const scoreDisplay = document.getElementById('score-display');
+  const netDisplay = document.getElementById('net-display');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlay-title');
+  const overlayDesc = document.getElementById('overlay-desc');
+  const actionBtn = document.getElementById('action-btn');
+  const missingFilesBox = document.getElementById('missing-files-box');
+
+  // 역할표와 정확히 일치하는 로컬 이미지 파일 경로
+  const ASSET_FILES = {
+    bgBefore: '해결전배경.png',
+    bgAfter: '해결후배경.png',
+    player: '주인공.png',
+    bottle: '페트병.png',
+    net: '폐그물.png'
+  };
+
+  const images = {};
+  const loadedStatus = {};
+  const missingFiles = [];
+
+  function loadAssets(callback) {
+    const keys = Object.keys(ASSET_FILES);
+    let doneCount = 0;
+
+    keys.forEach((key) => {
+      const fileName = ASSET_FILES[key];
+      const img = new Image();
+      img.onload = () => {
+        images[key] = img;
+        loadedStatus[key] = true;
+        doneCount++;
+        if (doneCount === keys.length) callback();
+      };
+      img.onerror = () => {
+        loadedStatus[key] = false;
+        missingFiles.push(fileName);
+        doneCount++;
+        if (doneCount === keys.length) callback();
+      };
+      img.src = fileName;
+    });
+  }
+
+  // 게임 상태 변수
+  const WIN_SCORE = 100;
+  const MAX_NET_HITS = 3;
+
+  let gameState = 'READY'; // READY, PLAYING, VICTORY_SWIM, VICTORY, GAMEOVER
+  let score = 0;
+  let netHits = 0;
+
+  // 배경 횡스크롤 위치
+  let bgScrollX = 0;
+  const BG_SCROLL_SPEED = 95; // px/sec
+
+  // 플레이어 (초록 바다거북)
+  const player = {
+    x: 110,
+    y: canvas.height / 2 - 36,
+    width: 96,
+    height: 68,
+    speed: 280,
+    invulnTimer: 0,   // 폐그물 접촉 후 재충돌 방지 무적 시간
+    hitFlashTimer: 0, // 접촉 직후 시각 피드백
+    bobPhase: 0
+  };
+
+  // 입력 상태 (누르고 있는 동안 유지)
+  const inputState = {
+    up: false,
+    down: false,
+    left: false,
+    right: false
+  };
+
+  // 등장 물체 목록 및 등장 간격 제어
+  let entities = [];
+  let spawnTimer = 0;
+  let nextSpawnInterval = 1.15;
+
+  // 접촉 직후 떠오르는 텍스트 효과 (+10점, 폐그물 걸림 등)
+  let floatingTexts = [];
+
+  function resetGame() {
+    score = 0;
+    netHits = 0;
+    bgScrollX = 0;
+    player.x = 110;
+    player.y = canvas.height / 2 - player.height / 2;
+    player.invulnTimer = 0;
+    player.hitFlashTimer = 0;
+    player.bobPhase = 0;
+    entities = [];
+    floatingTexts = [];
+    spawnTimer = 0.4;
+    nextSpawnInterval = 1.1;
+    updateHUD();
+  }
+
+  function updateHUD() {
+    scoreDisplay.textContent = `${score} / ${WIN_SCORE}점`;
+    netDisplay.textContent = `${netHits} / ${MAX_NET_HITS}회`;
+  }
+
+  function spawnEntity() {
+    // 페트병 62%, 폐그물 38% 비율로 생성
+    const isBottle = Math.random() < 0.62;
+    const type = isBottle ? 'bottle' : 'net';
+    const width = isBottle ? 48 : 74;
+    const height = isBottle ? 62 : 68;
+
+    // 상하 여백을 두고 랜덤 높이 배치 (배경 장식과 무관하게 헤엄 영역 내 등장)
+    const minY = 56;
+    const maxY = canvas.height - height - 48;
+    const y = minY + Math.random() * (maxY - minY);
+
+    // 물체 이동 속도 (배경보다 약간 빠르게 흘러옴)
+    const speed = isBottle
+      ? 185 + Math.random() * 55
+      : 210 + Math.random() * 65;
+
+    entities.push({
+      type,
+      x: canvas.width + 20,
+      y,
+      width,
+      height,
+      speed,
+      wobbleOffset: Math.random() * Math.PI * 2,
+      resolved: false // 물체당 1회만 결과 적용 보장
+    });
+
+    // 다음 물체 등장 간격 (0.85초 ~ 1.55초)
+    nextSpawnInterval = 0.85 + Math.random() * 0.7;
+  }
+
+  function addFloatingText(text, x, y, color) {
+    floatingTexts.push({
+      text,
+      x,
+      y,
+      color,
+      life: 0.95
+    });
+  }
+
+  // AABB 충돌 판정 (투명 여백을 고려해 히트박스를 살짝 안쪽으로 보정)
+  function checkCollision(a, b) {
+    const padA_x = a.width * 0.16;
+    const padA_y = a.height * 0.18;
+    const padB_x = b.width * 0.15;
+    const padB_y = b.height * 0.15;
+
+    return (
+      a.x + padA_x < b.x + b.width - padB_x &&
+      a.x + a.width - padA_x > b.x + padB_x &&
+      a.y + padA_y < b.y + b.height - padB_y &&
+      a.y + a.height - padA_y > b.y + padB_y
+    );
+  }
+
+  function triggerVictorySequence() {
+    gameState = 'VICTORY_SWIM';
+    entities = [];
+    addFloatingText('바다가 깨끗해졌어요!', player.x + 40, player.y - 16, '#7bed9f');
+  }
+
+  function showEndOverlay(isVictory) {
+    overlay.classList.remove('hidden');
+    if (isVictory) {
+      overlayTitle.textContent = '승리! 바다가 깨끗해졌어요!';
+      overlayTitle.style.color = '#7bed9f';
+      overlayDesc.innerHTML =
+        '해양 쓰레기 <strong>100점</strong>을 모두 수거해 바다가 맑아졌습니다.<br>' +
+        '초록 바다거북이 깨끗해진 집으로 무사히 돌아갔습니다!';
+      actionBtn.textContent = '다시 하기';
+    } else {
+      overlayTitle.textContent = '게임 종료';
+      overlayTitle.style.color = '#ff7675';
+      overlayDesc.innerHTML =
+        `폐그물에 <strong>3번</strong> 걸려 더 이상 헤엄칠 수 없습니다.<br>` +
+        `최종 수거 점수: <strong>${score}점</strong>`;
+      actionBtn.textContent = '다시 도전하기';
+    }
+  }
+
+  function update(dt) {
+    if (gameState === 'PLAYING') {
+      // 1. 배경 횡스크롤 이동
+      bgScrollX = (bgScrollX + BG_SCROLL_SPEED * dt) % canvas.width;
+
+      // 2. 누르고 있는 동안 부드러운 상하좌우 이동
+      let moveX = 0;
+      let moveY = 0;
+      if (inputState.left) moveX -= 1;
+      if (inputState.right) moveX += 1;
+      if (inputState.up) moveY -= 1;
+      if (inputState.down) moveY += 1;
+
+      if (moveX !== 0 && moveY !== 0) {
+        const inv = 1 / Math.SQRT2;
+        moveX *= inv;
+        moveY *= inv;
+      }
+
+      player.x += moveX * player.speed * dt;
+      player.y += moveY * player.speed * dt;
+
+      // 화면 경계 제한
+      player.x = Math.max(12, Math.min(canvas.width - player.width - 12, player.x));
+      player.y = Math.max(48, Math.min(canvas.height - player.height - 16, player.y));
+
+      player.bobPhase += dt * 5;
+      if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+      if (player.hitFlashTimer > 0) player.hitFlashTimer = Math.max(0, player.hitFlashTimer - dt);
+
+      // 3. 물체 등장 간격 타이머
+      spawnTimer += dt;
+      if (spawnTimer >= nextSpawnInterval) {
+        spawnTimer = 0;
+        spawnEntity();
+      }
+
+      // 4. 물체 이동 및 접촉 직후 반응 처리
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const ent = entities[i];
+        ent.x -= ent.speed * dt;
+        ent.wobbleOffset += dt * 3;
+        ent.y += Math.sin(ent.wobbleOffset) * 18 * dt;
+
+        // 화면 왼쪽 밖으로 벗어나면 제거
+        if (ent.x + ent.width < -20) {
+          entities.splice(i, 1);
+          continue;
+        }
+
+        // 아직 처리되지 않은 물체와 충돌 검사
+        if (!ent.resolved && checkCollision(player, ent)) {
+          if (ent.type === 'bottle') {
+            // 페트병: 1회만 수거 처리 -> 제거 및 +10점
+            ent.resolved = true;
+            entities.splice(i, 1);
+            score = Math.min(WIN_SCORE, score + 10);
+            updateHUD();
+            addFloatingText('+10점!', player.x + player.width * 0.6, player.y, '#4cd137');
+
+            if (score >= WIN_SCORE) {
+              triggerVictorySequence();
+              return;
+            }
+          } else if (ent.type === 'net') {
+            // 폐그물: 무적 시간 중에는 다시 걸리지 않음
+            if (player.invulnTimer <= 0) {
+              ent.resolved = true;
+              netHits += 1;
+              player.invulnTimer = 1.6; // 1.6초 동안 재충돌 방지
+              player.hitFlashTimer = 0.35;
+              updateHUD();
+              addFloatingText(`폐그물 걸림! (${netHits}/3)`, player.x + 20, player.y - 10, '#ff6b6b');
+
+              if (netHits >= MAX_NET_HITS) {
+                gameState = 'GAMEOVER';
+                showEndOverlay(false);
+                return;
+              }
+            }
+          }
+        }
+      }
+    } else if (gameState === 'VICTORY_SWIM') {
+      // 100점 달성 시 바다가 깨끗해지고 거북이가 오른쪽 집을 향해 헤엄쳐 퇴장
+      bgScrollX = (bgScrollX + BG_SCROLL_SPEED * 0.6 * dt) % canvas.width;
+      player.bobPhase += dt * 6;
+      const targetY = canvas.height * 0.45 - player.height / 2;
+      player.y += (targetY - player.y) * Math.min(1, dt * 3);
+      player.x += 230 * dt;
+
+      if (player.x > canvas.width + 30) {
+        gameState = 'VICTORY';
+        showEndOverlay(true);
+      }
+    }
+
+    // 떠오르는 알림 텍스트 업데이트
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 42 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) {
+        floatingTexts.splice(i, 1);
+      }
+    }
+  }
+
+  function drawBackground() {
+    // 100점 달성 전에는 해결전배경.png, 달성 후에는 해결후배경.png 표시
+    const isClean = gameState === 'VICTORY_SWIM' || gameState === 'VICTORY';
+    const bgKey = isClean ? 'bgAfter' : 'bgBefore';
+    const bgImg = images[bgKey];
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+
+    if (loadedStatus[bgKey] && bgImg) {
+      const drawX = -Math.floor(bgScrollX);
+      ctx.drawImage(bgImg, drawX, 0, canvas.width, canvas.height);
+      ctx.drawImage(bgImg, drawX + canvas.width, 0, canvas.width, canvas.height);
+    } else {
+      ctx.fillStyle = isClean ? '#188fa7' : '#24464e';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  function drawEntities() {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+
+    for (const ent of entities) {
+      const img = images[ent.type];
+      if (loadedStatus[ent.type] && img) {
+        // 실제 투명 PNG를 원래 밝기(source-over, globalAlpha=1) 그대로 출력
+        ctx.drawImage(img, ent.x, ent.y, ent.width, ent.height);
+      } else {
+        ctx.fillStyle = ent.type === 'bottle' ? '#3498db' : '#8e44ad';
+        ctx.fillRect(ent.x, ent.y, ent.width, ent.height);
+      }
+    }
+  }
+
+  function drawPlayer() {
+    const img = images.player;
+    const bobY = Math.sin(player.bobPhase) * 3;
+
+    // 폐그물 접촉 후 무적 시간 동안 깜빡임 표시 (본래 그릴 때는 globalAlpha = 1 유지)
+    if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 12) % 2 === 0) {
+      return;
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+
+    if (loadedStatus.player && img) {
+      ctx.drawImage(img, player.x, player.y + bobY, player.width, player.height);
+    } else {
+      ctx.fillStyle = '#2ecc71';
+      ctx.fillRect(player.x, player.y + bobY, player.width, player.height);
+    }
+  }
+
+  function drawFloatingTexts() {
+    ctx.save();
+    ctx.font = 'bold 20px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    for (const ft of floatingTexts) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawBackground();
+    drawEntities();
+    drawPlayer();
+    drawFloatingTexts();
+  }
+
+  let lastTimestamp = 0;
+  function gameLoop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+
+    update(dt);
+    render();
+    requestAnimationFrame(gameLoop);
+  }
+
+  // 키보드 방향키 입력 처리 (누르고 있는 동안 유지)
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+      e.preventDefault();
+    }
+    if (e.key === 'ArrowUp') inputState.up = true;
+    if (e.key === 'ArrowDown') inputState.down = true;
+    if (e.key === 'ArrowLeft') inputState.left = true;
+    if (e.key === 'ArrowRight') inputState.right = true;
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowUp') inputState.up = false;
+    if (e.key === 'ArrowDown') inputState.down = false;
+    if (e.key === 'ArrowLeft') inputState.left = false;
+    if (e.key === 'ArrowRight') inputState.right = false;
+  });
+
+  // 창 포커스 해제 시 키 고정 방지
+  window.addEventListener('blur', () => {
+    inputState.up = false;
+    inputState.down = false;
+    inputState.left = false;
+    inputState.right = false;
+  });
+
+  // 화면 화살표 버튼 입력 처리 (마우스/터치 누르고 있는 동안 유지)
+  const dirButtons = document.querySelectorAll('.ctrl-btn');
+  dirButtons.forEach((btn) => {
+    const dir = btn.dataset.dir;
+
+    const pressStart = (e) => {
+      e.preventDefault();
+      inputState[dir] = true;
+      btn.classList.add('active');
+    };
+
+    const pressEnd = (e) => {
+      e.preventDefault();
+      inputState[dir] = false;
+      btn.classList.remove('active');
+    };
+
+    btn.addEventListener('pointerdown', pressStart);
+    btn.addEventListener('pointerup', pressEnd);
+    btn.addEventListener('pointerleave', pressEnd);
+    btn.addEventListener('pointercancel', pressEnd);
+  });
+
+  actionBtn.addEventListener('click', () => {
+    resetGame();
+    overlay.classList.add('hidden');
+    gameState = 'PLAYING';
+  });
+
+  // 이미지 로드 후 초기화 및 루프 시작
+  loadAssets(() => {
+    if (missingFiles.length > 0) {
+      missingFilesBox.style.display = 'block';
+      missingFilesBox.textContent =
+        `누락된 이미지 파일 (game.html과 같은 폴더에 넣어주세요): ${missingFiles.join(', ')}`;
+    }
+    resetGame();
+    render();
+    requestAnimationFrame(gameLoop);
+  });
+})();
+</script>
+</body>
+</html>

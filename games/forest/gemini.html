@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>초록 모자 숲지기의 산림 복원</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+  body {
+    background-color: #1c2822;
+    color: #f3f7f4;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .game-wrapper {
+    width: 100%;
+    max-width: 960px;
+    background: #25352d;
+    border: 3px solid #486958;
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+  }
+  .hud-header {
+    background: #1b2821;
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 2px solid #3c594a;
+  }
+  .hud-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #9be5aa;
+  }
+  .resource-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .stat-badge {
+    background: #2c3f35;
+    border: 1px solid #4d705e;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stat-badge strong {
+    color: #ffd966;
+    font-size: 1rem;
+  }
+  .stat-badge.rain-day {
+    background: #233b4d;
+    border-color: #4a89b8;
+  }
+  .stat-badge.rain-day strong {
+    color: #7cc4fa;
+  }
+  .canvas-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #141d18;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .status-banner {
+    background: #1e2d25;
+    padding: 10px 20px;
+    border-top: 2px solid #3c594a;
+    border-bottom: 2px solid #3c594a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.95rem;
+  }
+  .message-text {
+    color: #e6f5ea;
+    font-weight: 600;
+  }
+  .usage-text {
+    color: #a8c7b5;
+    font-size: 0.86rem;
+  }
+  .controls-area {
+    padding: 16px 20px;
+    background: #25352d;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .plots-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+  .plot-card {
+    background: #1e2b24;
+    border: 2px solid #415e4f;
+    border-radius: 10px;
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+  }
+  .plot-card.active-target {
+    border-color: #ffd966;
+  }
+  .plot-card.tree-done {
+    border-color: #63d471;
+    background: #203628;
+  }
+  .plot-card.withered {
+    border-color: #a85454;
+    background: #332222;
+  }
+  .plot-name {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #cde3d5;
+  }
+  .plot-state {
+    font-size: 0.82rem;
+    color: #9eb8a8;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.25;
+  }
+  .plot-btn {
+    width: 100%;
+    padding: 8px 6px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: transform 0.08s, opacity 0.15s;
+  }
+  .plot-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .plot-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-plant {
+    background: #4caf50;
+    color: #ffffff;
+  }
+  .btn-water {
+    background: #2980b9;
+    color: #ffffff;
+  }
+  .btn-done {
+    background: #3d5a4b;
+    color: #cbe3d4;
+  }
+  .bottom-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .legend-box {
+    font-size: 0.84rem;
+    color: #b7d1c1;
+    line-height: 1.45;
+  }
+  .end-day-btn {
+    padding: 12px 26px;
+    background: #e67e22;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(230, 126, 34, 0.35);
+    transition: background 0.15s, transform 0.08s;
+  }
+  .end-day-btn:hover:not(:disabled) {
+    background: #f39c12;
+  }
+  .end-day-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .end-day-btn:disabled {
+    background: #5c6b63;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .restart-btn {
+    padding: 10px 20px;
+    background: #2ecc71;
+    color: #102418;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+  }
+  @media (max-width: 720px) {
+    .plots-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="game-wrapper">
+  <div class="hud-header">
+    <div class="hud-title">🌲 초록 모자 숲지기의 산림 복원</div>
+    <div class="resource-bar">
+      <div class="stat-badge" id="dayBadge">📅 날짜: <strong id="dayText">1 / 6일</strong></div>
+      <div class="stat-badge" id="weatherBadge">☀️ 날씨: <strong id="weatherText">맑음</strong></div>
+      <div class="stat-badge">⚡ 남은 일손: <strong id="apText">2 / 2회</strong></div>
+      <div class="stat-badge">💧 물통: <strong id="waterText">2 / 4통</strong></div>
+      <div class="stat-badge">🌳 자란 나무: <strong id="treeText">0 / 3그루</strong></div>
+    </div>
+  </div>
+
+  <div class="canvas-box">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+  </div>
+
+  <div class="status-banner">
+    <div class="message-text" id="messageText">다섯 구획의 빈 땅에 묘목을 심고 가꾸어 6일 안에 나무 3그루를 키워내세요!</div>
+    <div class="usage-text" id="usageText">누적 소모량 · 일손 0회 사용 / 물 0통 사용</div>
+  </div>
+
+  <div class="controls-area">
+    <div class="plots-grid" id="plotsGrid"></div>
+
+    <div class="bottom-actions">
+      <div class="legend-box">
+        • <strong>규칙:</strong> 하루 일손 2회 · 물통 시작 2통(최대 4통) · 물을 마신 날 2회 달성 시 성목 성장 · 2일 연속 건조 시 시듦<br>
+        • <strong>비 오는 날(2일, 5일):</strong> 손으로 물 주기 불가 · '오늘 마치기' 시 심어진 모든 묘목 자동 급수 & 물통 +1통
+      </div>
+      <div>
+        <button class="end-day-btn" id="endDayBtn">오늘 마치기</button>
+        <button class="restart-btn" id="restartBtn">다시 시작하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // 첨부된 원본 파일명 그대로 사용 (같은 폴더 경로)
+  const ASSET_FILES = {
+    bgBefore: '해결전배경.webp',
+    bgAfter: '해결후배경.webp',
+    ranger: '주인공.webp',
+    sapling: '묘목.png',
+    wateringCan: '물뿌리개.png'
+  };
+
+  const images = {};
+  const missingFiles = [];
+  let loadedCount = 0;
+  const totalAssets = Object.keys(ASSET_FILES).length;
+
+  Object.entries(ASSET_FILES).forEach(([key, filename]) => {
+    const img = new Image();
+    img.src = filename;
+    img.onload = () => {
+      images[key] = img;
+      loadedCount++;
+      render();
+    };
+    img.onerror = () => {
+      missingFiles.push(filename);
+      loadedCount++;
+      render();
+    };
+  });
+
+  // 배경 장식(그루터기, 바위, 숲)을 피한 공터의 다섯 구획 좌표 (배경 장식 충돌 제외)
+  const PLOT_COORDS = [
+    { x: 115, y: 465, label: '1번 구획' },
+    { x: 315, y: 430, label: '2번 구획' },
+    { x: 475, y: 470, label: '3번 구획' },
+    { x: 640, y: 425, label: '4번 구획' },
+    { x: 855, y: 470, label: '5번 구획' }
+  ];
+
+  const MAX_DAYS = 6;
+  const MAX_AP = 2;
+  const MAX_WATER = 4;
+  const TARGET_TREES = 3;
+  const RAIN_DAYS = [2, 5];
+
+  let state = {};
+
+  function initGame() {
+    state = {
+      day: 1,
+      ap: MAX_AP,
+      water: 2,
+      totalApUsed: 0,
+      totalWaterUsed: 0,
+      rangerPos: { x: 480, y: 360 },
+      wateringEffect: null, // { plotIndex, timer }
+      gameOver: false,
+      victory: false,
+      statusMessage: '1일차 아침입니다. 빈 땅에 묘목을 심거나 물을 주어 숲을 되살리세요.',
+      plots: PLOT_COORDS.map((coord, idx) => ({
+        id: idx,
+        label: coord.label,
+        x: coord.x,
+        y: coord.y,
+        status: 'empty', // 'empty' | 'sapling' | 'tree' | 'withered'
+        wateredDaysCount: 0,
+        consecutiveDryDays: 0,
+        wateredToday: false
+      }))
+    };
+
+    document.getElementById('endDayBtn').disabled = false;
+    document.getElementById('restartBtn').style.display = 'none';
+    updateUI();
+    render();
+  }
+
+  function isRainDay(day = state.day) {
+    return RAIN_DAYS.includes(day);
+  }
+
+  function countTrees() {
+    return state.plots.filter(p => p.status === 'tree').length;
+  }
+
+  function checkVictoryImmediate() {
+    if (countTrees() >= TARGET_TREES && !state.victory) {
+      state.victory = true;
+      state.gameOver = true;
+      state.statusMessage = `축하합니다! 나무 ${countTrees()}그루가 자라 숲이 초록빛을 되찾았습니다!`;
+      document.getElementById('endDayBtn').disabled = true;
+      document.getElementById('restartBtn').style.display = 'inline-block';
+    }
+  }
+
+  // 물체 1 · 묘목: 빈 땅에 심기 -> 땅에 묘목이 나타남 (1회 액션 적용)
+  function plantSapling(index) {
+    if (state.gameOver) return;
+    const plot = state.plots[index];
+    if (plot.status !== 'empty') return;
+    if (state.ap <= 0) {
+      state.statusMessage = '오늘 사용할 수 있는 일손(2회)을 모두 사용했습니다. [오늘 마치기]를 눌러주세요.';
+      updateUI();
+      return;
+    }
+
+    state.ap -= 1;
+    state.totalApUsed += 1;
+    plot.status = 'sapling';
+    plot.wateredDaysCount = 0;
+    plot.consecutiveDryDays = 0;
+    plot.wateredToday = false;
+
+    state.rangerPos = { x: plot.x - 48, y: plot.y };
+    state.wateringEffect = null;
+
+    if (isRainDay()) {
+      state.statusMessage = `${plot.label}에 묘목을 심었습니다. (일손 1회 소모) 오늘 밤 비가 내려 빗물을 받게 됩니다.`;
+    } else {
+      state.statusMessage = `${plot.label}에 묘목을 심었습니다. (일손 1회 소모)`;
+    }
+
+    updateUI();
+    render();
+  }
+
+  // 물체 2 · 물뿌리개: 심은 땅에 물 주기 -> 물을 마신 두 번째 날에 나무가 됨 (1회 액션 적용)
+  function waterSapling(index) {
+    if (state.gameOver) return;
+    const plot = state.plots[index];
+    if (plot.status !== 'sapling') return;
+
+    if (isRainDay()) {
+      state.statusMessage = '오늘은 비 오는 날입니다! 손으로 물을 쓰지 않아도 마감 시 모두 빗물을 받습니다.';
+      updateUI();
+      return;
+    }
+    if (plot.wateredToday) {
+      state.statusMessage = `${plot.label}의 묘목은 오늘 이미 물을 마셨습니다.`;
+      updateUI();
+      return;
+    }
+    if (state.ap <= 0) {
+      state.statusMessage = '오늘 사용할 수 있는 일손(2회)을 모두 사용했습니다. [오늘 마치기]를 눌러주세요.';
+      updateUI();
+      return;
+    }
+    if (state.water <= 0) {
+      state.statusMessage = '물통에 물이 부족합니다! 비 오는 날(2일, 5일)이 지나면 물이 보충됩니다.';
+      updateUI();
+      return;
+    }
+
+    state.ap -= 1;
+    state.water -= 1;
+    state.totalApUsed += 1;
+    state.totalWaterUsed += 1;
+    plot.wateredToday = true;
+
+    state.rangerPos = { x: plot.x - 48, y: plot.y };
+    state.wateringEffect = { plotIndex: index };
+
+    state.statusMessage = `${plot.label} 묘목에 물을 주었습니다. (일손 1회, 물 1통 소모 · 하루 마감 시 성장 반영)`;
+    updateUI();
+    render();
+  }
+
+  // 오늘 마치기: 일일 정산
+  function endDay() {
+    if (state.gameOver) return;
+
+    const raining = isRainDay(state.day);
+    let logNotes = [];
+
+    // 2일과 5일은 비 오는 날: 오늘 심은 묘목까지 모두 빗물을 받고 물통에 물 1통을 더함(최대 4통)
+    if (raining) {
+      const beforeWater = state.water;
+      state.water = Math.min(MAX_WATER, state.water + 1);
+      const gained = state.water - beforeWater;
+      logNotes.push(gained > 0 ? `빗물로 물통 +1통 보충(${state.water}/${MAX_WATER}통)` : `물통 가득 참(${MAX_WATER}/${MAX_WATER}통)`);
+    }
+
+    // 매일 마감할 때 비 또는 손으로 물을 받은 묘목은 한 번만 성장하고 연속 건조 기록이 0이 됨
+    // 둘 다 없으면 건조일을 1 늘림. 이틀 연속 마르면 시듦.
+    state.plots.forEach(plot => {
+      if (plot.status === 'sapling') {
+        const receivedWater = raining || plot.wateredToday;
+        if (receivedWater) {
+          plot.wateredDaysCount += 1;
+          plot.consecutiveDryDays = 0;
+          if (plot.wateredDaysCount >= 2) {
+            plot.status = 'tree';
+            logNotes.push(`${plot.label} 묘목이 큰 나무로 성장!`);
+          }
+        } else {
+          plot.consecutiveDryDays += 1;
+          if (plot.consecutiveDryDays >= 2) {
+            plot.status = 'withered';
+            logNotes.push(`${plot.label} 묘목이 이틀 연속 건조해 시들었습니다.`);
+          } else {
+            logNotes.push(`${plot.label} 건조 1일 누적`);
+          }
+        }
+        plot.wateredToday = false;
+      }
+    });
+
+    state.wateringEffect = null;
+
+    // 나무 세 그루가 자라면 숲을 복원
+    if (countTrees() >= TARGET_TREES) {
+      state.victory = true;
+      state.gameOver = true;
+      state.statusMessage = `🎉 ${state.day}일차 마감 결과: 나무 ${countTrees()}그루가 자라 황폐했던 숲이 복원되었습니다!`;
+      document.getElementById('endDayBtn').disabled = true;
+      document.getElementById('restartBtn').style.display = 'inline-block';
+      updateUI();
+      render();
+      return;
+    }
+
+    // 6일이 끝날 때 자란 나무가 세 그루 미만이면 종료
+    if (state.day >= MAX_DAYS) {
+      state.gameOver = true;
+      state.victory = false;
+      state.statusMessage = `⏳ 6일이 모두 지났지만 자란 나무가 ${countTrees()}그루(목표 3그루)에 그쳐 산림 복원에 실패했습니다.`;
+      document.getElementById('endDayBtn').disabled = true;
+      document.getElementById('restartBtn').style.display = 'inline-block';
+      updateUI();
+      render();
+      return;
+    }
+
+    // 다음 날로 전환
+    state.day += 1;
+    state.ap = MAX_AP;
+    const nextRain = isRainDay(state.day);
+    const summaryStr = logNotes.length > 0 ? ` [${logNotes.join(' / ')}]` : '';
+    state.statusMessage = `${state.day}일차 시작 (${nextRain ? '🌧️ 비 오는 날: 손 물주기 없이 자동 빗물 급수' : '☀️ 맑은 날'}).` + summaryStr;
+
+    updateUI();
+    render();
+  }
+
+  function updateUI() {
+    document.getElementById('dayText').textContent = `${state.day} / ${MAX_DAYS}일`;
+    const raining = isRainDay();
+    const weatherBadge = document.getElementById('weatherBadge');
+    weatherBadge.className = raining ? 'stat-badge rain-day' : 'stat-badge';
+    weatherBadge.innerHTML = raining
+      ? '🌧️ 날씨: <strong id="weatherText">비 오는 날</strong>'
+      : '☀️ 날씨: <strong id="weatherText">맑음</strong>';
+
+    document.getElementById('apText').textContent = `${state.ap} / ${MAX_AP}회`;
+    document.getElementById('waterText').textContent = `${state.water} / ${MAX_WATER}통`;
+    document.getElementById('treeText').textContent = `${countTrees()} / ${TARGET_TREES}그루`;
+
+    document.getElementById('messageText').textContent = state.statusMessage;
+    document.getElementById('usageText').textContent =
+      `누적 소모량 · 일손 ${state.totalApUsed}회 사용 / 물 ${state.totalWaterUsed}통 사용`;
+
+    const grid = document.getElementById('plotsGrid');
+    grid.innerHTML = '';
+
+    state.plots.forEach((plot, idx) => {
+      const card = document.createElement('div');
+      card.className = 'plot-card';
+      if (plot.status === 'tree') card.classList.add('tree-done');
+      if (plot.status === 'withered') card.classList.add('withered');
+
+      const title = document.createElement('div');
+      title.className = 'plot-name';
+      title.textContent = plot.label;
+
+      const stateDesc = document.createElement('div');
+      stateDesc.className = 'plot-state';
+
+      const btn = document.createElement('button');
+      btn.className = 'plot-btn';
+
+      if (plot.status === 'empty') {
+        stateDesc.textContent = '빈 땅 (묘목 심기 가능)';
+        btn.textContent = '🌱 심기 (일손 1)';
+        btn.classList.add('btn-plant');
+        btn.disabled = state.gameOver || state.ap <= 0;
+        btn.onclick = () => plantSapling(idx);
+      } else if (plot.status === 'sapling') {
+        const todayWaterInfo = isRainDay()
+          ? '빗물 예약됨'
+          : (plot.wateredToday ? '오늘 물 줌' : `건조 ${plot.consecutiveDryDays}일째`);
+        stateDesc.innerHTML = `묘목 (급수 ${plot.wateredDaysCount}/2일)<br>${todayWaterInfo}`;
+
+        if (isRainDay()) {
+          btn.textContent = '🌧️ 빗물 대기중';
+          btn.classList.add('btn-done');
+          btn.disabled = true;
+        } else if (plot.wateredToday) {
+          btn.textContent = '💧 오늘 급수 완료';
+          btn.classList.add('btn-done');
+          btn.disabled = true;
+        } else {
+          btn.textContent = '💧 물 주기 (일손1·물1)';
+          btn.classList.add('btn-water');
+          btn.disabled = state.gameOver || state.ap <= 0 || state.water <= 0;
+          btn.onclick = () => waterSapling(idx);
+        }
+      } else if (plot.status === 'tree') {
+        stateDesc.textContent = '🌳 성장 완료 (성목)';
+        btn.textContent = '복원 완료';
+        btn.classList.add('btn-done');
+        btn.disabled = true;
+      } else if (plot.status === 'withered') {
+        stateDesc.textContent = '🥀 이틀 연속 건조로 시듦';
+        btn.textContent = '시든 구획';
+        btn.classList.add('btn-done');
+        btn.disabled = true;
+      }
+
+      card.appendChild(title);
+      card.appendChild(stateDesc);
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+  }
+
+  // 보조 성목 그리기 (숲 복원 배경 전환 전 개별 구획 성목 표현)
+  function drawGrownTree(x, y) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+
+    // 흙 마운드
+    ctx.fillStyle = '#6e472b';
+    ctx.beginPath();
+    ctx.ellipse(x, y, 26, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 나무 줄기
+    ctx.fillStyle = '#5c381e';
+    ctx.fillRect(x - 7, y - 68, 14, 66);
+
+    // 풍성한 나뭇잎
+    const leafCircles = [
+      { dx: 0, dy: -88, r: 30, color: '#2e7d32' },
+      { dx: -22, dy: -70, r: 23, color: '#388e3c' },
+      { dx: 22, dy: -70, r: 23, color: '#388e3c' },
+      { dx: 0, dy: -66, r: 25, color: '#4caf50' },
+      { dx: -10, dy: -94, r: 16, color: '#66bb6a' }
+    ];
+    leafCircles.forEach(c => {
+      ctx.fillStyle = c.color;
+      ctx.beginPath();
+      ctx.arc(x + c.dx, y + c.dy, c.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawRainOverlay() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = 'rgba(174, 219, 255, 0.55)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 65; i++) {
+      const rx = ((i * 149) % 980);
+      const ry = ((i * 97) % 520);
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 8, ry + 22);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    // 원래 밝기 유지 (source-over, globalAlpha = 1)
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 1. 배경 렌더링 (승리 시 해결후배경.webp, 진행 중에는 해결전배경.webp)
+    const activeBg = state.victory ? images.bgAfter : images.bgBefore;
+    if (activeBg) {
+      ctx.drawImage(activeBg, 0, 0, canvas.width, canvas.height);
+    } else {
+      ctx.fillStyle = state.victory ? '#2d5a36' : '#5a4634';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // 2. 다섯 구획 위치 표식 및 물체 렌더링
+    state.plots.forEach((plot, idx) => {
+      // 빈 땅 표식 (복원 완료 배경에서는 숨김)
+      if (!state.victory) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(42, 28, 17, 0.45)';
+        ctx.strokeStyle = plot.status === 'empty' ? 'rgba(255, 232, 145, 0.85)' : 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(plot.x, plot.y, 34, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 구획 번호 라벨
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 13px Malgun Gothic, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${idx + 1}`, plot.x, plot.y + 26);
+        ctx.restore();
+      }
+
+      // 물체 1 · 묘목 (묘목.png)
+      if (plot.status === 'sapling') {
+        if (images.sapling) {
+          const w = 64;
+          const h = 64;
+          ctx.drawImage(images.sapling, plot.x - w / 2, plot.y - h + 10, w, h);
+        }
+        // 오늘 물 준 표시 배지
+        if (plot.wateredToday || isRainDay()) {
+          ctx.fillStyle = '#3498db';
+          ctx.beginPath();
+          ctx.arc(plot.x + 22, plot.y - 38, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('💧', plot.x + 22, plot.y - 34);
+        }
+      } else if (plot.status === 'tree' && !state.victory) {
+        drawGrownTree(plot.x, plot.y);
+      } else if (plot.status === 'withered') {
+        ctx.save();
+        ctx.strokeStyle = '#6d4c41';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(plot.x, plot.y);
+        ctx.lineTo(plot.x - 6, plot.y - 22);
+        ctx.lineTo(plot.x + 8, plot.y - 30);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    // 3. 플레이어 캐릭터 · 초록 모자를 쓴 숲지기 (주인공.webp)
+    if (images.ranger) {
+      const rw = 104;
+      const rh = 132;
+      ctx.drawImage(
+        images.ranger,
+        state.rangerPos.x - rw / 2,
+        state.rangerPos.y - rh + 14,
+        rw,
+        rh
+      );
+    }
+
+    // 4. 물체 2 · 물뿌리개 (물뿌리개.png) - 물 주기 행동 시 표시
+    if (state.wateringEffect !== null && images.wateringCan) {
+      const targetPlot = state.plots[state.wateringEffect.plotIndex];
+      const cw = 58;
+      const ch = 58;
+      ctx.drawImage(
+        images.wateringCan,
+        targetPlot.x - 42,
+        targetPlot.y - 84,
+        cw,
+        ch
+      );
+    }
+
+    // 5. 비 오는 날(2일, 5일) 시각 효과
+    if (isRainDay() && !state.victory) {
+      drawRainOverlay();
+    }
+
+    // 6. 누락 파일 안내 (파일이 없을 경우에만 표시)
+    if (missingFiles.length > 0) {
+      ctx.fillStyle = 'rgba(160, 25, 25, 0.9)';
+      ctx.fillRect(16, 16, canvas.width - 32, 44);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px Malgun Gothic, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`누락된 이미지 파일: ${missingFiles.join(', ')}`, 28, 43);
+    }
+  }
+
+  document.getElementById('endDayBtn').addEventListener('click', endDay);
+  document.getElementById('restartBtn').addEventListener('click', initGame);
+
+  initGame();
+})();
+</script>
+</body>
+</html>

@@ -256,8 +256,9 @@
     const cards = topics.map(topic => `<article class="idea-card"><img class="idea-image" src="assets/${topic.id}.webp" alt="${topic.game} 장면" loading="lazy">
       <div class="idea-body"><span class="topic-tag">${topic.title} · ${topic.rules.mode}</span><h3>${topic.game}</h3><dl>
       <dt>게임 목표</dt><dd>${topic.goal}</dd><dt>핵심 행동</dt><dd>${topic.action}</dd><dt>실제 해결 방법</dt><dd>${topic.solution}</dd></dl>
-      <div class="idea-actions"><a class="btn btn-primary" href="${topic.id === 'ocean' ? '바다게임' : 'games/' + topic.id}/game.html" target="_blank" rel="noopener" aria-label="${topic.game} · 게임 해보기 (새 탭)">${icon('play')}게임 해보기</a>
-      ${button('이 아이디어로 시작하기', 'topic', 'arrow-up-right', 'outline', topic.id)}</div></div></article>`).join('');
+      <div class="idea-actions"><a class="btn btn-primary" href="games/${topic.id}/gemini.html" target="_blank" rel="noopener" aria-label="${topic.game} · Gemini 게임 해보기 (새 탭)">${icon('play')}Gemini 게임 해보기</a>
+      ${button('이 아이디어로 시작하기', 'topic', 'arrow-up-right', 'outline', topic.id)}</div>
+      <a class="guide-link" href="${topic.id === 'ocean' ? '바다게임' : 'games/' + topic.id}/game.html" target="_blank" rel="noopener">기존 수업 예시 게임 열기 ↗</a></div></article>`).join('');
     el('work4').innerHTML = `<div class="gallery-grid">${cards}</div><label class="gallery-check"><input type="checkbox" data-gallery ${state.gallery ? 'checked' : ''}> 아이디어를 살펴봤어요</label>`;
   }
 
@@ -333,6 +334,9 @@
       sentence(val(r.win, '어떤 조건에서 승리하고 환경이 어떻게 달라지는지')),
       '내가 첨부한 이미지들을 활용해줘.', 'HTML 웹게임으로 만들어줘.',
       '먼저 아래 파일명과 실제 그림을 대조하고 역할표를 보여줘. 역할이 비어 있거나 그림과 맞지 않으면 코드를 쓰기 전에 내게 물어봐. 참고용 첫 장면은 게임에 배치하지 마.',
+      ...(['back','clean'].some(id => /\.png$/i.test(imageInfo[id]?.name || '')) ? [
+        '배경 PNG의 파일명은 내 컴퓨터에서 직접 선택한 이름이야. 첨부 미리보기에서 JPG로 표시되어도 같은 장면이면 역할이 일치해. 그 차이만으로 재질문하지 말고 아래 역할표의 로컬 파일명과 확장자를 그대로 이미지 경로에 넣어. HTML을 출력하기 전 배경 경로 두 개를 역할표와 글자 단위로 대조해줘.'
+      ] : []),
       ...assetTypes.map(([type, title]) => `${title} → ${imageInfo[type]?.name || '[내 파일 미선택 · 새 파일 선택 필요]'}${a[type].trim() ? ' · ' + a[type].trim() : ''}${imageInfo[type]?.transparency ? ' · ' + imageInfo[type].transparency : ''}`),
       ...state.objects.map((o,i) => `물체 ${i+1} · ${val(o.name,'물체 이름')} → ${imageInfo[o.id]?.name || '[내 파일 미선택]'} → 행동: ${val(o.action,'행동')} → 결과: ${val(o.result,'결과')}${imageInfo[o.id]?.transparency ? ' · ' + imageInfo[o.id].transparency : ''}`),
       `게임에 쓸 이미지 ${artworkRoles().length}장 중 ${artworkRoles().filter(([id]) => imageInfo[id]?.name).length}장의 파일명이 연결됐어. 각 물체에는 그 물체의 파일 하나를 연결해줘. 배경에 있는 장식은 충돌 판정에서 제외해줘. 물체마다 지정한 행동을 했을 때 그 결과만 한 번 적용해줘.`,

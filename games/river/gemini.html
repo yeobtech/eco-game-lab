@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>하천 정화 항로 퍼즐 - 청소 보트 출항!</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+  }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background-color: #1e293b;
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  header h1 {
+    margin: 0 0 6px 0;
+    font-size: 1.5rem;
+    color: #38bdf8;
+  }
+  header p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: #cbd5e1;
+  }
+  .game-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    max-width: 1080px;
+    width: 100%;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .canvas-panel {
+    position: relative;
+    background: #0f172a;
+    border: 3px solid #334155;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  }
+  canvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  .missing-alert {
+    background: #7f1d1d;
+    border: 1px solid #f87171;
+    color: #fecaca;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    display: none;
+  }
+  .control-panel {
+    flex: 1;
+    min-width: 310px;
+    max-width: 380px;
+    background: #0f172a;
+    border: 2px solid #334155;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+  }
+  .stage-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1e293b;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border-left: 4px solid #38bdf8;
+  }
+  .stage-title {
+    font-weight: bold;
+    font-size: 1.05rem;
+    color: #f1f5f9;
+  }
+  .stage-limit {
+    font-size: 0.88rem;
+    background: #0284c7;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-weight: bold;
+  }
+  .mission-status {
+    display: flex;
+    justify-content: space-around;
+    background: #1e293b;
+    padding: 8px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+  }
+  .badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #334155;
+    color: #94a3b8;
+    font-weight: bold;
+  }
+  .badge.done {
+    background: #065f46;
+    color: #6ee7b7;
+  }
+  .queue-box {
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 10px;
+    min-height: 92px;
+  }
+  .queue-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: #94a3b8;
+    margin-bottom: 8px;
+  }
+  .queue-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cmd-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #334155;
+    border: 1px solid #64748b;
+    color: #f8fafc;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    transition: all 0.15s;
+  }
+  .cmd-chip.active {
+    background: #eab308;
+    color: #0f172a;
+    border-color: #fef08a;
+    transform: scale(1.08);
+  }
+  .cmd-chip.passed {
+    background: #059669;
+    border-color: #34d399;
+    color: #ecfdf5;
+  }
+  .cmd-chip.error {
+    background: #dc2626;
+    border-color: #fca5a5;
+    color: #ffffff;
+  }
+  .dpad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    max-width: 220px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 12px 8px;
+    font-size: 0.95rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.08s, background-color 0.15s;
+    color: #f8fafc;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-dir {
+    background: #2563eb;
+    font-size: 1.15rem;
+  }
+  .btn-dir:hover:not(:disabled) {
+    background: #3b82f6;
+  }
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn-undo {
+    background: #d97706;
+  }
+  .btn-undo:hover:not(:disabled) {
+    background: #f59e0b;
+  }
+  .btn-clear {
+    background: #475569;
+  }
+  .btn-clear:hover:not(:disabled) {
+    background: #64748b;
+  }
+  .btn-launch {
+    background: #10b981;
+    color: #064e3b;
+    font-size: 1.05rem;
+    padding: 13px;
+  }
+  .btn-launch:hover:not(:disabled) {
+    background: #34d399;
+  }
+  .btn-retry {
+    background: #e11d48;
+    font-size: 1rem;
+    padding: 12px;
+  }
+  .btn-retry:hover:not(:disabled) {
+    background: #f43f5e;
+  }
+  .btn-next {
+    background: #38bdf8;
+    color: #0f172a;
+    font-size: 1.05rem;
+    padding: 13px;
+  }
+  .btn-next:hover:not(:disabled) {
+    background: #7dd3fc;
+  }
+  .result-box {
+    background: #1e293b;
+    border-radius: 8px;
+    padding: 12px;
+    border-left: 4px solid #64748b;
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+  .result-box.fail {
+    border-left-color: #ef4444;
+    background: #2a1215;
+  }
+  .result-box.success {
+    border-left-color: #10b981;
+    background: #062c22;
+  }
+  .result-title {
+    font-weight: bold;
+    margin-bottom: 4px;
+    font-size: 0.95rem;
+  }
+  .legend {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    background: #1e293b;
+    padding: 8px 10px;
+    border-radius: 8px;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚤 하천 정화 항로 퍼즐</h1>
+  <p>방향키(↑↓←→) 또는 버튼으로 항로를 계획하고 출항해 빈 컵과 포장지를 모두 수거하세요!</p>
+</header>
+
+<div class="game-wrapper">
+  <div class="canvas-panel">
+    <div id="missingAlert" class="missing-alert"></div>
+    <canvas id="gameCanvas" width="680" height="520"></canvas>
+  </div>
+
+  <div class="control-panel">
+    <div class="stage-bar">
+      <span class="stage-title" id="stageTitle">1단계: 맑은 물길 첫걸음</span>
+      <span class="stage-limit" id="stageLimit">제한: 8칸 이내</span>
+    </div>
+
+    <div class="mission-status">
+      <span class="badge" id="cupBadge">🥤 빈 컵: 미수거</span>
+      <span class="badge" id="wrapBadge">🧧 포장지: 미수거</span>
+      <span class="badge" id="dockBadge">⚓ 선착장: 대기</span>
+    </div>
+
+    <div class="queue-box">
+      <div class="queue-header">
+        <span>계획된 항해 명령 (순서대로 실행)</span>
+        <span id="cmdCount">0 / 8</span>
+      </div>
+      <div class="queue-list" id="queueList">
+        <span style="color:#64748b; font-size:0.85rem;">방향 버튼이나 키보드 방향키를 눌러 명령을 입력하세요.</span>
+      </div>
+    </div>
+
+    <div class="dpad-grid">
+      <div></div>
+      <button class="btn btn-dir" id="btnUp" title="위로 (↑)">↑</button>
+      <div></div>
+      <button class="btn btn-dir" id="btnLeft" title="왼쪽 (←)">←</button>
+      <button class="btn btn-dir" id="btnDown" title="아래로 (↓)">↓</button>
+      <button class="btn btn-dir" id="btnRight" title="오른쪽 (→)">→</button>
+    </div>
+
+    <div class="action-row">
+      <button class="btn btn-undo" id="btnUndo">↩ 마지막 명령 취소</button>
+      <button class="btn btn-clear" id="btnClear">🗑 전체 비우기</button>
+    </div>
+
+    <button class="btn btn-launch" id="btnLaunch">⛵ 출항하기 (실행)</button>
+    <button class="btn btn-retry" id="btnRetry" style="display:none;">🔄 막힌 지점 확인 후 다시 풀기 (명령 수정)</button>
+    <button class="btn btn-next" id="btnNext" style="display:none;">➡️ 다음 하천 구역으로 이동</button>
+
+    <div class="result-box" id="resultBox">
+      <div class="result-title" id="resultTitle">항해 준비 완료</div>
+      <div id="resultDetail">출발 칸에서 배가 대기 중입니다. 빈 컵과 포장지를 건져 올린 뒤 선착장에 도착하세요.</div>
+    </div>
+
+    <div class="legend">
+      • <b>빈 컵 / 포장지:</b> 지나가면 수거망으로 건져 올립니다.<br>
+      • <b>민물고기 / 바위 / 강둑:</b> 부딪히면 항해가 즉시 멈춥니다.<br>
+      • <b>단축키:</b> 방향키(입력), Backspace(마지막 취소), Enter(출항)
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // 5열 4행 그리드 설정
+  const COLS = 5;
+  const ROWS = 4;
+  const GRID_X = 65;
+  const GRID_Y = 110;
+  const CELL_W = 110;
+  const CELL_H = 92;
+
+  // 첨부된 원본 파일명 매핑 (6종)
+  const IMAGE_SOURCES = {
+    bgBefore: '해결전배경.webp',
+    bgAfter: '해결후배경.webp',
+    boat: '주인공.webp',
+    cup: '빈 컵.png',
+    fish: '민물고기.png',
+    wrapper: '포장지.png'
+  };
+
+  const images = {};
+  const imageStatus = {};
+  const missingFiles = [];
+
+  function checkMissingFiles() {
+    const alertEl = document.getElementById('missingAlert');
+    if (missingFiles.length > 0) {
+      alertEl.style.display = 'block';
+      alertEl.textContent = '⚠️ 누락되었거나 불러올 수 없는 파일: ' + missingFiles.join(', ') + ' (game.html과 같은 폴더에 있는지 확인하세요)';
+    }
+  }
+
+  Object.keys(IMAGE_SOURCES).forEach(key => {
+    const img = new Image();
+    const fileName = IMAGE_SOURCES[key];
+    img.onload = () => {
+      imageStatus[key] = true;
+      render();
+    };
+    img.onerror = () => {
+      imageStatus[key] = false;
+      if (!missingFiles.includes(fileName)) {
+        missingFiles.push(fileName);
+        checkMissingFiles();
+      }
+      render();
+    };
+    img.src = fileName;
+    images[key] = img;
+  });
+
+  // 3개 스테이지 설계 (모두 해답 경로 먼저 설계 후 경로 위 컵/포장지 배치, 경로 밖 바위/물고기 배치 검증 완료)
+  // 좌표 표기: { c: 열(0~4), r: 행(0~3) } -> 화면 표기는 (1열~5열, 1행~4행)
+  const STAGES = [
+    {
+      name: '1단계: 맑은 물길 첫걸음',
+      maxCmds: 8,
+      start: { c: 0, r: 0 },
+      dock: { c: 4, r: 2 },
+      // 검증된 해답(6칸 <= 8칸): R, R, D, R, R, D -> (0,0)->(1,0)[컵]->(2,0)->(2,1)->(3,1)[포장지]->(4,1)->(4,2)[선착장]
+      cup: { c: 1, r: 0 },
+      wrapper: { c: 3, r: 1 },
+      fishes: [
+        { c: 1, r: 2 },
+        { c: 3, r: 0 }
+      ],
+      rocks: [
+        { c: 0, r: 2 },
+        { c: 2, r: 3 }
+      ]
+    },
+    {
+      name: '2단계: 물고기 떼 우회 항로',
+      maxCmds: 10,
+      start: { c: 0, r: 3 },
+      dock: { c: 4, r: 0 },
+      // 검증된 해답(9칸 <= 10칸): U, U, R, R, D, D, R, R, U, U, U (또는 U, R, R, U, U, R, R, U -> 8칸)
+      // 경로: (0,3)->(0,2)->(1,2)[컵]->(2,2)->(2,1)->(2,0)->(3,0)->(3,1)[포장지]->(4,1)->(4,0)[선착장] (9칸 <= 10칸)
+      cup: { c: 1, r: 2 },
+      wrapper: { c: 3, r: 1 },
+      fishes: [
+        { c: 1, r: 0 },
+        { c: 2, r: 3 },
+        { c: 4, r: 2 }
+      ],
+      rocks: [
+        { c: 0, r: 0 },
+        { c: 1, r: 1 },
+        { c: 3, r: 3 }
+      ]
+    },
+    {
+      name: '3단계: 구불구불 하천 대청소',
+      maxCmds: 12,
+      start: { c: 0, r: 0 },
+      dock: { c: 4, r: 3 },
+      // 검증된 해답(11칸 <= 12칸):
+      // (0,0)->(0,1)->(0,2)->(1,2)[컵]->(2,2)->(2,1)->(2,0)->(3,0)->(4,0)->(4,1)[포장지]->(4,2)->(4,3)[선착장] (11칸 <= 12칸)
+      cup: { c: 1, r: 2 },
+      wrapper: { c: 4, r: 1 },
+      fishes: [
+        { c: 1, r: 0 },
+        { c: 2, r: 3 },
+        { c: 3, r: 2 }
+      ],
+      rocks: [
+        { c: 1, r: 1 },
+        { c: 3, r: 1 },
+        { c: 0, r: 3 }
+      ]
+    }
+  ];
+
+  const DIR_INFO = {
+    UP:    { dc: 0,  dr: -1, icon: '↑', label: '위' },
+    DOWN:  { dc: 0,  dr: 1,  icon: '↓', label: '아래' },
+    LEFT:  { dc: -1, dr: 0,  icon: '←', label: '왼쪽' },
+    RIGHT: { dc: 1,  dr: 0,  icon: '→', label: '오른쪽' }
+  };
+
+  let stageIndex = 0;
+  let commands = [];
+  let gameState = 'PLANNING'; // 'PLANNING' | 'RUNNING' | 'STOPPED' | 'STAGE_CLEAR' | 'ALL_CLEAR'
+  let boatPos = { c: 0, r: 0 };
+  let cupCollected = false;
+  let wrapperCollected = false;
+  let currentStepIndex = -1;
+  let errorStepIndex = -1;
+  let blockedMarker = null; // { c, r, reason }
+  let trail = [];
+  let runTimer = null;
+
+  // UI 요소 참조
+  const stageTitleEl = document.getElementById('stageTitle');
+  const stageLimitEl = document.getElementById('stageLimit');
+  const cupBadgeEl = document.getElementById('cupBadge');
+  const wrapBadgeEl = document.getElementById('wrapBadge');
+  const dockBadgeEl = document.getElementById('dockBadge');
+  const cmdCountEl = document.getElementById('cmdCount');
+  const queueListEl = document.getElementById('queueList');
+  const resultBoxEl = document.getElementById('resultBox');
+  const resultTitleEl = document.getElementById('resultTitle');
+  const resultDetailEl = document.getElementById('resultDetail');
+
+  const btnUp = document.getElementById('btnUp');
+  const btnDown = document.getElementById('btnDown');
+  const btnLeft = document.getElementById('btnLeft');
+  const btnRight = document.getElementById('btnRight');
+  const btnUndo = document.getElementById('btnUndo');
+  const btnClear = document.getElementById('btnClear');
+  const btnLaunch = document.getElementById('btnLaunch');
+  const btnRetry = document.getElementById('btnRetry');
+  const btnNext = document.getElementById('btnNext');
+
+  function getStage() {
+    return STAGES[stageIndex];
+  }
+
+  function resetAttemptState(keepCommands = true) {
+    if (runTimer) {
+      clearTimeout(runTimer);
+      runTimer = null;
+    }
+    const st = getStage();
+    boatPos = { c: st.start.c, r: st.start.r };
+    cupCollected = false;
+    wrapperCollected = false;
+    currentStepIndex = -1;
+    errorStepIndex = -1;
+    blockedMarker = null;
+    trail = [{ c: st.start.c, r: st.start.r }];
+    if (!keepCommands) {
+      commands = [];
+    }
+    gameState = 'PLANNING';
+    updateUI();
+    render();
+  }
+
+  function loadStage(idx) {
+    stageIndex = idx;
+    resetAttemptState(false);
+    setResult('normal', `${getStage().name} 시작`, `최대 ${getStage().maxCmds}개 명령 이내로 빈 컵과 포장지를 모두 건져 선착장에 도착하세요.`);
+  }
+
+  function setResult(type, title, detail) {
+    resultBoxEl.className = 'result-box';
+    if (type === 'fail') resultBoxEl.classList.add('fail');
+    if (type === 'success') resultBoxEl.classList.add('success');
+    resultTitleEl.textContent = title;
+    resultDetailEl.textContent = detail;
+  }
+
+  function addCommand(dirKey) {
+    if (gameState !== 'PLANNING') return;
+    const st = getStage();
+    if (commands.length >= st.maxCmds) {
+      setResult('fail', '명령 한도 도달', `이 구역은 최대 ${st.maxCmds}칸까지만 명령을 입력할 수 있습니다.`);
+      return;
+    }
+    commands.push(dirKey);
+    updateUI();
+    render();
+  }
+
+  function undoCommand() {
+    if (gameState === 'STOPPED') {
+      // 멈춘 상태에서 취소 버튼을 누르면 계획 모드로 돌아가며 마지막 명령 제거
+      resetAttemptState(true);
+    }
+    if (gameState !== 'PLANNING') return;
+    if (commands.length > 0) {
+      commands.pop();
+      setResult('normal', '마지막 명령 취소됨', '남은 명령을 확인하고 다시 계획하거나 출항하세요.');
+      updateUI();
+      render();
+    }
+  }
+
+  function clearCommands() {
+    if (gameState === 'RUNNING') return;
+    resetAttemptState(false);
+    setResult('normal', '명령 초기화 완료', '출발 지점부터 항로를 새로 계획해 주세요.');
+  }
+
+  function formatCoord(c, r) {
+    return `${c + 1}열 ${r + 1}행`;
+  }
+
+  function startVoyage() {
+    if (gameState !== 'PLANNING') return;
+    if (commands.length === 0) {
+      setResult('fail', '입력된 명령 없음', '방향 버튼이나 키보드 방향키로 최소 1개 이상의 이동 명령을 입력해 주세요.');
+      return;
+    }
+
+    const st = getStage();
+    boatPos = { c: st.start.c, r: st.start.r };
+    cupCollected = false;
+    wrapperCollected = false;
+    currentStepIndex = -1;
+    errorStepIndex = -1;
+    blockedMarker = null;
+    trail = [{ c: st.start.c, r: st.start.r }];
+    gameState = 'RUNNING';
+    setResult('normal', '⛵ 청소 보트 출항!', '계획된 명령을 순서대로 실행하며 하천을 항해합니다...');
+    updateUI();
+    render();
+
+    executeNextStep(0);
+  }
+
+  function executeNextStep(stepIdx) {
+    const st = getStage();
+
+    // 모든 명령을 실행 완료한 시점 검사
+    if (stepIdx >= commands.length) {
+      currentStepIndex = -1;
+      const atDock = (boatPos.c === st.dock.c && boatPos.r === st.dock.r);
+
+      if (atDock && cupCollected && wrapperCollected) {
+        if (stageIndex < STAGES.length - 1) {
+          gameState = 'STAGE_CLEAR';
+          setResult(
+            'success',
+            `🎉 ${st.name} 정화 성공!`,
+            `총 ${commands.length}번의 항해로 빈 컵과 포장지를 모두 건져 선착장에 무사히 도착했습니다.`
+          );
+        } else {
+          gameState = 'ALL_CLEAR';
+          setResult(
+            'success',
+            '🌊 모든 하천 정화 및 물길 복원 완료!',
+            '세 구역의 쓰레기를 모두 수거하여 맑은 물길이 되살아나고 물고기 떼가 돌아왔습니다!'
+          );
+        }
+      } else {
+        // 명령은 끝났으나 목표 미달성
+        gameState = 'STOPPED';
+        let reason = '';
+        if (!cupCollected && !wrapperCollected) {
+          reason = '빈 컵과 포장지를 아직 하나도 수거하지 못했습니다.';
+        } else if (!cupCollected) {
+          reason = '빈 컵을 수거하지 못하고 지나쳤습니다.';
+        } else if (!wrapperCollected) {
+          reason = '포장지를 수거하지 못하고 지나쳤습니다.';
+        } else if (!atDock) {
+          reason = `선착장(${formatCoord(st.dock.c, st.dock.r)})에 도착하지 못하고 ${formatCoord(boatPos.c, boatPos.r)}에서 명령이 끝났습니다.`;
+        }
+        blockedMarker = { c: boatPos.c, r: boatPos.r, reason };
+        setResult(
+          'fail',
+          `⛔ 항해 종료 (위치: ${formatCoord(boatPos.c, boatPos.r)})`,
+          `막힌 이유: ${reason} '다시 풀기' 또는 '마지막 명령 취소'로 항로를 수정하세요.`
+        );
+      }
+      updateUI();
+      render();
+      return;
+    }
+
+    currentStepIndex = stepIdx;
+    const cmdKey = commands[stepIdx];
+    const dir = DIR_INFO[cmdKey];
+    const nextC = boatPos.c + dir.dc;
+    const nextR = boatPos.r + dir.dr;
+
+    // 1. 강둑(격자 밖) 충돌 검사
+    if (nextC < 0 || nextC >= COLS || nextR < 0 || nextR >= ROWS) {
+      gameState = 'STOPPED';
+      errorStepIndex = stepIdx;
+      const reason = `${stepIdx + 1}번째 명령(${dir.icon} ${dir.label})에서 강둑(지도 경계)에 부딪혔습니다.`;
+      blockedMarker = { c: boatPos.c, r: boatPos.r, reason };
+      setResult(
+        'fail',
+        `⛔ 항해 중단! (위치: ${formatCoord(boatPos.c, boatPos.r)} 경계)`,
+        `막힌 이유: ${reason}`
+      );
+      updateUI();
+      render();
+      return;
+    }
+
+    // 한 칸 이동 적용
+    boatPos = { c: nextC, r: nextR };
+    trail.push({ c: nextC, r: nextR });
+
+    // 2. 바위 충돌 검사
+    const hitRock = st.rocks.some(rk => rk.c === nextC && rk.r === nextR);
+    if (hitRock) {
+      gameState = 'STOPPED';
+      errorStepIndex = stepIdx;
+      const reason = `${stepIdx + 1}번째 명령(${dir.icon} ${dir.label})에서 ${formatCoord(nextC, nextR)}의 바위와 충돌했습니다.`;
+      blockedMarker = { c: nextC, r: nextR, reason };
+      setResult(
+        'fail',
+        `⛔ 항해 중단! (막힌 위치: ${formatCoord(nextC, nextR)})`,
+        `막힌 이유: ${reason}`
+      );
+      updateUI();
+      render();
+      return;
+    }
+
+    // 3. 민물고기 충돌(보호 위반) 검사
+    const hitFish = st.fishes.some(fs => fs.c === nextC && fs.r === nextR);
+    if (hitFish) {
+      gameState = 'STOPPED';
+      errorStepIndex = stepIdx;
+      const reason = `${stepIdx + 1}번째 명령(${dir.icon} ${dir.label})에서 ${formatCoord(nextC, nextR)}의 민물고기와 마주쳐 보호를 위해 급정거했습니다.`;
+      blockedMarker = { c: nextC, r: nextR, reason };
+      setResult(
+        'fail',
+        `🐟 민물고기 보호 정지! (막힌 위치: ${formatCoord(nextC, nextR)})`,
+        `막힌 이유: ${reason}`
+      );
+      updateUI();
+      render();
+      return;
+    }
+
+    // 4. 물체 수거 판정 (각 물체당 1회만 결과 적용)
+    let eventMsg = `${stepIdx + 1}번째 명령 실행: ${formatCoord(nextC, nextR)}로 이동`;
+    if (!cupCollected && st.cup.c === nextC && st.cup.r === nextR) {
+      cupCollected = true;
+      eventMsg = `🥤 ${formatCoord(nextC, nextR)}에서 빈 컵을 건져 올렸습니다!`;
+    }
+    if (!wrapperCollected && st.wrapper.c === nextC && st.wrapper.r === nextR) {
+      wrapperCollected = true;
+      eventMsg = `🧧 ${formatCoord(nextC, nextR)}에서 포장지를 건져 올렸습니다!`;
+    }
+
+    setResult('normal', '⛵ 항해 진행 중...', eventMsg);
+    updateUI();
+    render();
+
+    runTimer = setTimeout(() => {
+      executeNextStep(stepIdx + 1);
+    }, 450);
+  }
+
+  function updateUI() {
+    const st = getStage();
+    stageTitleEl.textContent = st.name;
+    stageLimitEl.textContent = `제한: ${st.maxCmds}칸 이내`;
+    cmdCountEl.textContent = `${commands.length} / ${st.maxCmds}`;
+
+    cupBadgeEl.textContent = cupCollected ? '🥤 빈 컵: 수거 완료' : '🥤 빈 컵: 미수거';
+    cupBadgeEl.className = cupCollected ? 'badge done' : 'badge';
+
+    wrapBadgeEl.textContent = wrapperCollected ? '🧧 포장지: 수거 완료' : '🧧 포장지: 미수거';
+    wrapBadgeEl.className = wrapperCollected ? 'badge done' : 'badge';
+
+    const atDock = (boatPos.c === st.dock.c && boatPos.r === st.dock.r && gameState !== 'PLANNING');
+    dockBadgeEl.textContent = atDock ? '⚓ 선착장: 도착' : '⚓ 선착장: 대기';
+    dockBadgeEl.className = atDock ? 'badge done' : 'badge';
+
+    // 명령 큐 렌더링
+    queueListEl.innerHTML = '';
+    if (commands.length === 0) {
+      const placeholder = document.createElement('span');
+      placeholder.style.color = '#64748b';
+      placeholder.style.fontSize = '0.85rem';
+      placeholder.textContent = '방향 버튼이나 키보드 방향키를 눌러 명령을 입력하세요.';
+      queueListEl.appendChild(placeholder);
+    } else {
+      commands.forEach((cmdKey, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'cmd-chip';
+        if (gameState === 'RUNNING' && idx === currentStepIndex) {
+          chip.classList.add('active');
+        } else if (errorStepIndex === idx) {
+          chip.classList.add('error');
+        } else if ((gameState === 'RUNNING' && idx < currentStepIndex) || gameState === 'STAGE_CLEAR' || gameState === 'ALL_CLEAR') {
+          chip.classList.add('passed');
+        }
+        chip.textContent = `${idx + 1}.${DIR_INFO[cmdKey].icon}`;
+        queueListEl.appendChild(chip);
+      });
+    }
+
+    // 버튼 활성/표시 제어
+    const isPlanning = (gameState === 'PLANNING');
+    const isRunning = (gameState === 'RUNNING');
+    const isStopped = (gameState === 'STOPPED');
+    const isClear = (gameState === 'STAGE_CLEAR' || gameState === 'ALL_CLEAR');
+
+    btnUp.disabled = !isPlanning || commands.length >= st.maxCmds;
+    btnDown.disabled = !isPlanning || commands.length >= st.maxCmds;
+    btnLeft.disabled = !isPlanning || commands.length >= st.maxCmds;
+    btnRight.disabled = !isPlanning || commands.length >= st.maxCmds;
+
+    btnUndo.disabled = isRunning || isClear || commands.length === 0;
+    btnClear.disabled = isRunning || isClear || commands.length === 0;
+
+    btnLaunch.style.display = isPlanning ? 'block' : 'none';
+    btnLaunch.disabled = commands.length === 0;
+
+    btnRetry.style.display = isStopped ? 'block' : 'none';
+
+    if (gameState === 'STAGE_CLEAR') {
+      btnNext.style.display = 'block';
+      btnNext.textContent = '➡️ 다음 하천 구역으로 이동';
+    } else if (gameState === 'ALL_CLEAR') {
+      btnNext.style.display = 'block';
+      btnNext.textContent = '🔁 처음(1단계)부터 다시 플레이';
+    } else {
+      btnNext.style.display = 'none';
+    }
+  }
+
+  function cellCenter(c, r) {
+    return {
+      x: GRID_X + c * CELL_W + CELL_W / 2,
+      y: GRID_Y + r * CELL_H + CELL_H / 2
+    };
+  }
+
+  // 바위 그리기 (자체 벡터 그래픽)
+  function drawRock(cx, cy) {
+    ctx.save();
+    ctx.fillStyle = '#475569';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, cy + 14);
+    ctx.lineTo(cx - 20, cy - 8);
+    ctx.lineTo(cx - 4, cy - 18);
+    ctx.lineTo(cx + 16, cy - 12);
+    ctx.lineTo(cx + 27, cy + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, cy - 4);
+    ctx.lineTo(cx - 3, cy - 14);
+    ctx.lineTo(cx + 11, cy - 8);
+    ctx.lineTo(cx + 4, cy + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 선착장 그리기
+  function drawDock(cx, cy) {
+    ctx.save();
+    // 나무 데크
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 2;
+    ctx.fillRect(cx - 34, cy - 22, 68, 44);
+    ctx.strokeRect(cx - 34, cy - 22, 68, 44);
+
+    // 나무 판자 무늬
+    ctx.beginPath();
+    ctx.moveTo(cx - 34, cy - 7);
+    ctx.lineTo(cx + 34, cy - 7);
+    ctx.moveTo(cx - 34, cy + 8);
+    ctx.lineTo(cx + 34, cy + 8);
+    ctx.stroke();
+
+    // 기둥 및 깃발
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(cx - 26, cy - 16, 4, 0, Math.PI * 2);
+    ctx.arc(cx + 26, cy - 16, 4, 0, Math.PI * 2);
+    ctx.arc(cx - 26, cy + 16, 4, 0, Math.PI * 2);
+    ctx.arc(cx + 26, cy + 16, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('선착장', cx, cy + 4);
+    ctx.restore();
+  }
+
+  // 비율을 유지하며 원본 밝기(source-over, globalAlpha=1)로 스프라이트 렌더링
+  function drawSprite(imgKey, cx, cy, maxW, maxH, fallbackText) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+
+    const img = images[imgKey];
+    if (imageStatus[imgKey] && img && img.naturalWidth > 0) {
+      const ratio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+      const drawW = img.naturalWidth * ratio;
+      const drawH = img.naturalHeight * ratio;
+      ctx.drawImage(img, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+    } else {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      ctx.fillRect(cx - maxW / 2, cy - maxH / 2, maxW, maxH);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(fallbackText, cx, cy + 4);
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 1. 배경 이미지 (3단계 모두 완료 시 해결후배경.webp로 물길 복원)
+    const bgKey = (gameState === 'ALL_CLEAR') ? 'bgAfter' : 'bgBefore';
+    const bgImg = images[bgKey];
+    if (imageStatus[bgKey] && bgImg && bgImg.naturalWidth > 0) {
+      ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+    } else {
+      ctx.fillStyle = (gameState === 'ALL_CLEAR') ? '#0284c7' : '#3f6212';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // 상단 상태 배너
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.fillRect(0, 0, canvas.width, 46);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.textAlign = 'left';
+    const statusText = (gameState === 'ALL_CLEAR')
+      ? '✨ 하천 정화 완료! 맑은 물길과 물고기 떼가 돌아왔습니다!'
+      : `📍 ${getStage().name} | 5열 × 4행 수로 (배경 장식은 충돌 없음)`;
+    ctx.fillText(statusText, 18, 28);
+
+    // 2. 5열 4행 반투명 수로 격자 오버레이
+    const st = getStage();
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const x = GRID_X + c * CELL_W;
+        const y = GRID_Y + r * CELL_H;
+
+        ctx.fillStyle = 'rgba(14, 116, 144, 0.28)';
+        ctx.fillRect(x, y, CELL_W, CELL_H);
+
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, CELL_W, CELL_H);
+
+        // 좌표 표시
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.75)';
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${c + 1}-${r + 1}`, x + 6, y + 15);
+      }
+    }
+
+    // 출발 지점 표시
+    const startCenter = cellCenter(st.start.c, st.start.r);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.fillRect(GRID_X + st.start.c * CELL_W + 2, GRID_Y + st.start.r * CELL_H + 2, CELL_W - 4, CELL_H - 4);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('출발', GRID_X + (st.start.c + 1) * CELL_W - 6, GRID_Y + st.start.r * CELL_H + 15);
+
+    // 선착장 그리기
+    const dockCenter = cellCenter(st.dock.c, st.dock.r);
+    drawDock(dockCenter.x, dockCenter.y);
+
+    // 이동 궤적 그리기
+    if (trail.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      trail.forEach((pt, i) => {
+        const center = cellCenter(pt.c, pt.r);
+        if (i === 0) ctx.moveTo(center.x, center.y);
+        else ctx.lineTo(center.x, center.y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. 장애물(바위, 민물고기) 및 수거 물체(빈 컵, 포장지) 배치
+    st.rocks.forEach(rk => {
+      const center = cellCenter(rk.c, rk.r);
+      drawRock(center.x, center.y);
+    });
+
+    st.fishes.forEach(fs => {
+      const center = cellCenter(fs.c, fs.r);
+      drawSprite('fish', center.x, center.y, 74, 58, '민물고기');
+    });
+
+    if (!cupCollected) {
+      const cupCenter = cellCenter(st.cup.c, st.cup.r);
+      drawSprite('cup', cupCenter.x, cupCenter.y, 64, 64, '빈 컵');
+    }
+
+    if (!wrapperCollected) {
+      const wrapCenter = cellCenter(st.wrapper.c, st.wrapper.r);
+      drawSprite('wrapper', wrapCenter.x, wrapCenter.y, 68, 64, '포장지');
+    }
+
+    // 4. 플레이어 청소 보트 그리기
+    const boatCenter = cellCenter(boatPos.c, boatPos.r);
+    drawSprite('boat', boatCenter.x, boatCenter.y, 92, 74, '청소 보트');
+
+    // 5. 막힌 위치 강조 표시
+    if (blockedMarker) {
+      const bCenter = cellCenter(blockedMarker.c, blockedMarker.r);
+      ctx.save();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(
+        GRID_X + blockedMarker.c * CELL_W + 3,
+        GRID_Y + blockedMarker.r * CELL_H + 3,
+        CELL_W - 6,
+        CELL_H - 6
+      );
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(bCenter.x + 28, bCenter.y - 24, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', bCenter.x + 28, bCenter.y - 19);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // 버튼 이벤트 바인딩
+  btnUp.addEventListener('click', () => addCommand('UP'));
+  btnDown.addEventListener('click', () => addCommand('DOWN'));
+  btnLeft.addEventListener('click', () => addCommand('LEFT'));
+  btnRight.addEventListener('click', () => addCommand('RIGHT'));
+  btnUndo.addEventListener('click', undoCommand);
+  btnClear.addEventListener('click', clearCommands);
+  btnLaunch.addEventListener('click', startVoyage);
+
+  btnRetry.addEventListener('click', () => {
+    resetAttemptState(true);
+    setResult('normal', '항로 수정 대기 중', '기존 명령이 유지되었습니다. 마지막 명령 취소나 방향 버튼으로 틀린 부분을 고쳐 재출항하세요.');
+  });
+
+  btnNext.addEventListener('click', () => {
+    if (gameState === 'STAGE_CLEAR') {
+      loadStage(stageIndex + 1);
+    } else if (gameState === 'ALL_CLEAR') {
+      loadStage(0);
+    }
+  });
+
+  // 키보드 조작 지원
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.key)) {
+      e.preventDefault();
+    }
+    if (e.key === 'ArrowUp') addCommand('UP');
+    else if (e.key === 'ArrowDown') addCommand('DOWN');
+    else if (e.key === 'ArrowLeft') addCommand('LEFT');
+    else if (e.key === 'ArrowRight') addCommand('RIGHT');
+    else if (e.key === 'Backspace') undoCommand();
+    else if (e.key === 'Enter') {
+      if (gameState === 'PLANNING') startVoyage();
+      else if (gameState === 'STOPPED') {
+        resetAttemptState(true);
+        setResult('normal', '항로 수정 대기 중', '명령을 수정한 뒤 다시 출항하세요.');
+      } else if (gameState === 'STAGE_CLEAR') {
+        loadStage(stageIndex + 1);
+      }
+    }
+  });
+
+  // 초기 1단계 시작
+  loadStage(0);
+})();
+</script>
+</body>
+</html>

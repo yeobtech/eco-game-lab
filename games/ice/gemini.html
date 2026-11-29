@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>아기 북극곰의 얼음판 건너기 - 지구 온난화 퀴즈</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+  body {
+    background-color: #0b192c;
+    color: #ffffff;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  #game-container {
+    width: 100%;
+    max-width: 900px;
+    background: #13294b;
+    border: 3px solid #4ea8de;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  }
+  #hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: #0d1f3a;
+    border-bottom: 2px solid #2b5876;
+    font-size: 16px;
+    font-weight: bold;
+  }
+  .hud-group {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+  }
+  .badge {
+    background: #1e3f66;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #4ea8de;
+  }
+  .badge span {
+    color: #ffd166;
+  }
+  .badge.danger span {
+    color: #ff6b6b;
+  }
+  #canvas-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #1b3b6f;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #ui-panel {
+    padding: 20px;
+    background: #13294b;
+    border-top: 2px solid #2b5876;
+  }
+  #question-box {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  #q-tag {
+    display: inline-block;
+    background: #2a9d8f;
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 12px;
+    margin-bottom: 8px;
+  }
+  #q-text {
+    font-size: 20px;
+    font-weight: bold;
+    line-height: 1.4;
+    color: #f1faee;
+  }
+  #choices-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .choice-btn {
+    background: #1d4e89;
+    color: #ffffff;
+    border: 2px solid #56cfe1;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .choice-btn:hover:not(:disabled) {
+    background: #2766b3;
+    transform: translateY(-2px);
+  }
+  .choice-btn:disabled {
+    cursor: default;
+    opacity: 0.75;
+  }
+  .choice-btn.correct-reveal {
+    background: #1b7a58;
+    border-color: #52b788;
+    opacity: 1;
+  }
+  .choice-btn.wrong-reveal {
+    background: #9b2226;
+    border-color: #ff758f;
+    opacity: 1;
+  }
+  .key-hint {
+    font-size: 12px;
+    color: #a8dadc;
+    background: rgba(0, 0, 0, 0.25);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  #feedback-box {
+    display: none;
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 12px;
+    background: #0d1f3a;
+    border: 2px solid #4ea8de;
+    text-align: center;
+  }
+  #feedback-title {
+    font-size: 19px;
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+  #feedback-reason {
+    font-size: 15px;
+    line-height: 1.55;
+    color: #e0fbfc;
+    margin-bottom: 14px;
+  }
+  #next-btn {
+    background: #ffb703;
+    color: #0b192c;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 28px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  #next-btn:hover {
+    background: #ffd166;
+  }
+  #missing-alert {
+    display: none;
+    background: #9b2226;
+    color: #fff;
+    padding: 10px 16px;
+    font-size: 14px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <div id="missing-alert"></div>
+  <div id="hud">
+    <div class="hud-group">
+      <div class="badge">남은 얼음길: <span id="hud-remain">5</span> / 5</div>
+      <div class="badge">점수: <span id="hud-score">0</span>점</div>
+    </div>
+    <div class="hud-group">
+      <div class="badge danger">갈라짐(오답): <span id="hud-wrong">0</span> / 2</div>
+    </div>
+  </div>
+
+  <div id="canvas-wrapper">
+    <canvas id="gameCanvas" width="900" height="506"></canvas>
+  </div>
+
+  <div id="ui-panel">
+    <div id="question-box">
+      <div id="q-tag">온실가스 줄이기 선택</div>
+      <div id="q-text">문제를 불러오는 중...</div>
+    </div>
+
+    <div id="choices-box">
+      <button id="btn-left" class="choice-btn" type="button">
+        <span class="key-hint">◀ 왼쪽 방향키 (←)</span>
+        <span id="text-left">선택지 1</span>
+      </button>
+      <button id="btn-right" class="choice-btn" type="button">
+        <span class="key-hint">오른쪽 방향키 (→) ▶</span>
+        <span id="text-right">선택지 2</span>
+      </button>
+    </div>
+
+    <div id="feedback-box">
+      <div id="feedback-title"></div>
+      <div id="feedback-reason"></div>
+      <button id="next-btn" type="button">다음</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // 1. 이미지 파일 정의 (같은 폴더의 원본 파일명 그대로 사용)
+  const IMAGE_FILES = {
+    bgBefore: '해결전배경.webp',
+    bgAfter: '해결후배경.webp',
+    player: '주인공.webp',
+    iceCracked: '갈라진 얼음판.png',
+    iceSafe: '안전한 얼음판.png'
+  };
+
+  const images = {};
+  const missingFiles = [];
+  let loadedCount = 0;
+  const totalImages = Object.keys(IMAGE_FILES).length;
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // 2. 서로 다른 5개의 지구 온난화·온실가스 저감 퀴즈 문제
+  const INITIAL_QUESTIONS = [
+    {
+      id: 1,
+      prompt: '학교나 집 근처의 가까운 거리를 이동할 때, 어떤 방법을 선택할까요?',
+      eco: '걸어가거나 자전거 타기',
+      bad: '가까운 거리도 자동차 타기',
+      reason: '자동차는 화석연료를 태워 이산화탄소(온실가스)를 배출합니다. 가까운 거리를 걷거나 자전거를 타면 온실가스를 줄여 북극 바다얼음을 지킬 수 있어요!'
+    },
+    {
+      id: 2,
+      prompt: '방에서 나올 때 켜져 있는 전등과 사용하지 않는 가전제품 플러그는 어떻게 할까요?',
+      eco: '전등을 끄고 대기전력 플러그 뽑기',
+      bad: '나중에 또 쓸 테니 계속 켜두기',
+      reason: '전기를 생산할 때 많은 화석연료가 쓰여 온실가스가 발생합니다. 불필요한 전등을 끄고 플러그를 뽑으면 발전소의 온실가스 배출을 크게 줄일 수 있어요.'
+    },
+    {
+      id: 3,
+      prompt: '장보러 가거나 카페에서 음료를 마실 때 어떤 물건을 사용하는 것이 좋을까요?',
+      eco: '장바구니와 개인 텀블러 사용하기',
+      bad: '일회용 비닐봉지와 플라스틱 컵 쓰기',
+      reason: '일회용 플라스틱을 만들고 소각하는 과정에서 막대한 온실가스가 배출됩니다. 다회용 장바구니와 텀블러를 쓰면 쓰레기와 온실가스를 동시에 줄일 수 있어요.'
+    },
+    {
+      id: 4,
+      prompt: '겨울철 실내에서 춥다고 느껴질 때 가장 바람직한 행동은 무엇일까요?',
+      eco: '내복이나 따뜻한 옷을 겹쳐 입기',
+      bad: '난방 온도를 최대로 높이고 반팔 입기',
+      reason: '난방 온도를 1℃만 낮춰도 난방 에너지 소비와 온실가스 배출이 약 7% 줄어듭니다. 따뜻한 옷을 입어 적정 실내 온도를 유지하는 것이 지구를 지키는 길이에요.'
+    },
+    {
+      id: 5,
+      prompt: '식사할 때 지구 온난화를 막기 위해 실천할 수 있는 좋은 습관은 무엇일까요?',
+      eco: '먹을 만큼만 덜어 남기지 않고 먹기',
+      bad: '음식을 많이 남기고 버리기',
+      reason: '음식물을 생산·운반하고 버려진 음식물 쓰레기를 처리하는 과정에서 메탄과 이산화탄소 같은 온실가스가 발생합니다. 음식을 남기지 않으면 온실가스를 줄일 수 있어요.'
+    }
+  ];
+
+  // 3. 게임 상태 관리
+  let queue = [];
+  let currentQuestion = null;
+  let ecoSide = 'left'; // 'left' | 'right'
+  let score = 0;
+  let wrongCount = 0;
+  let phase = 'choosing'; // 'choosing' | 'revealed' | 'victory' | 'gameover'
+  let chosenSide = null;
+  let lastActionCorrect = false;
+
+  // 캐릭터 및 얼음판 위치 애니메이션 상태
+  const START_POS = { x: 450, y: 395 };
+  const LEFT_ICE_POS = { x: 265, y: 275 };
+  const RIGHT_ICE_POS = { x: 635, y: 275 };
+  const VICTORY_POS = { x: 450, y: 315 };
+
+  let bearPos = { ...START_POS };
+  let targetPos = { ...START_POS };
+  let shakeTimer = 0;
+
+  // DOM 요소
+  const hudRemain = document.getElementById('hud-remain');
+  const hudScore = document.getElementById('hud-score');
+  const hudWrong = document.getElementById('hud-wrong');
+  const qTag = document.getElementById('q-tag');
+  const qText = document.getElementById('q-text');
+  const btnLeft = document.getElementById('btn-left');
+  const btnRight = document.getElementById('btn-right');
+  const textLeft = document.getElementById('text-left');
+  const textRight = document.getElementById('text-right');
+  const feedbackBox = document.getElementById('feedback-box');
+  const feedbackTitle = document.getElementById('feedback-title');
+  const feedbackReason = document.getElementById('feedback-reason');
+  const nextBtn = document.getElementById('next-btn');
+  const missingAlert = document.getElementById('missing-alert');
+
+  // 이미지 로드
+  function loadImages(callback) {
+    for (const [key, filename] of Object.entries(IMAGE_FILES)) {
+      const img = new Image();
+      img.onload = () => {
+        images[key] = img;
+        loadedCount++;
+        if (loadedCount === totalImages) callback();
+      };
+      img.onerror = () => {
+        images[key] = null;
+        missingFiles.push(filename);
+        loadedCount++;
+        if (loadedCount === totalImages) callback();
+      };
+      img.src = filename;
+    }
+  }
+
+  function showMissingAlertIfNeeded() {
+    if (missingFiles.length > 0) {
+      missingAlert.style.display = 'block';
+      missingAlert.textContent = '누락된 이미지 파일: ' + missingFiles.join(', ') + ' (game.html과 같은 폴더에 넣어주세요)';
+    }
+  }
+
+  // 게임 초기화
+  function initGame() {
+    queue = INITIAL_QUESTIONS.map(q => ({ ...q }));
+    score = 0;
+    wrongCount = 0;
+    phase = 'choosing';
+    chosenSide = null;
+    bearPos = { ...START_POS };
+    targetPos = { ...START_POS };
+    shakeTimer = 0;
+    loadNextQuestion();
+  }
+
+  // 대기열에서 다음 문제 꺼내기
+  function loadNextQuestion() {
+    if (queue.length === 0) {
+      enterVictory();
+      return;
+    }
+    phase = 'choosing';
+    chosenSide = null;
+    bearPos = { ...START_POS };
+    targetPos = { ...START_POS };
+
+    currentQuestion = queue[0];
+    // 정답(안전한 얼음판) 위치를 무작위로 왼쪽 또는 오른쪽에 배치
+    ecoSide = Math.random() < 0.5 ? 'left' : 'right';
+
+    qTag.textContent = `남은 문제 ${queue.length}개 · 온실가스를 덜 배출하는 행동을 고르세요`;
+    qText.textContent = currentQuestion.prompt;
+
+    if (ecoSide === 'left') {
+      textLeft.textContent = currentQuestion.eco;
+      textRight.textContent = currentQuestion.bad;
+    } else {
+      textLeft.textContent = currentQuestion.bad;
+      textRight.textContent = currentQuestion.eco;
+    }
+
+    btnLeft.disabled = false;
+    btnRight.disabled = false;
+    btnLeft.className = 'choice-btn';
+    btnRight.className = 'choice-btn';
+    feedbackBox.style.display = 'none';
+    updateHUD();
+  }
+
+  function updateHUD() {
+    hudRemain.textContent = queue.length;
+    hudScore.textContent = score;
+    hudWrong.textContent = wrongCount;
+  }
+
+  // 플레이어 선택 처리 (물체마다 지정된 결과 한 번만 적용)
+  function handleChoice(side) {
+    if (phase !== 'choosing') return;
+
+    phase = 'revealed';
+    chosenSide = side;
+    btnLeft.disabled = true;
+    btnRight.disabled = true;
+
+    const isCorrect = (side === ecoSide);
+    lastActionCorrect = isCorrect;
+
+    // 선택한 얼음판 위로 아기 북극곰 이동 목표 설정
+    targetPos = side === 'left' ? { ...LEFT_ICE_POS } : { ...RIGHT_ICE_POS };
+
+    // 대기열에서 현재 문제 꺼냄
+    const answeredQuestion = queue.shift();
+
+    if (isCorrect) {
+      // 정답: 대기열에서 제거 유지, 10점 추가
+      score += 10;
+      if (side === 'left') {
+        btnLeft.classList.add('correct-reveal');
+      } else {
+        btnRight.classList.add('correct-reveal');
+      }
+      feedbackTitle.textContent = '정답이에요! 안전한 얼음판을 건너 +10점을 얻었습니다.';
+      feedbackTitle.style.color = '#52b788';
+      feedbackReason.textContent = `근거: ${answeredQuestion.reason}`;
+      nextBtn.textContent = queue.length === 0 ? '결과 보기' : '다음';
+    } else {
+      // 오답: 얼음이 갈라지고 오답 1회 증가, 오답 문제는 대기열 맨 뒤로 이동
+      wrongCount += 1;
+      shakeTimer = 24;
+      queue.push(answeredQuestion);
+
+      if (side === 'left') {
+        btnLeft.classList.add('wrong-reveal');
+        btnRight.classList.add('correct-reveal');
+      } else {
+        btnRight.classList.add('wrong-reveal');
+        btnLeft.classList.add('correct-reveal');
+      }
+      feedbackTitle.textContent = `앗! 얼음판이 갈라졌어요. (오답 ${wrongCount}/2회)`;
+      feedbackTitle.style.color = '#ff758f';
+      feedbackReason.textContent = `더 나은 선택은 [${answeredQuestion.eco}]입니다. 이유: ${answeredQuestion.reason}`;
+      nextBtn.textContent = wrongCount >= 2 ? '결과 보기' : '다음';
+    }
+
+    updateHUD();
+    feedbackBox.style.display = 'block';
+  }
+
+  // '다음' 버튼 클릭 시 진행
+  function handleNext() {
+    if (phase === 'revealed') {
+      if (wrongCount >= 2) {
+        enterGameOver();
+      } else if (queue.length === 0) {
+        enterVictory();
+      } else {
+        loadNextQuestion();
+      }
+    } else if (phase === 'victory' || phase === 'gameover') {
+      initGame();
+    }
+  }
+
+  function enterVictory() {
+    phase = 'victory';
+    targetPos = { ...VICTORY_POS };
+    qTag.textContent = '미션 성공!';
+    qText.textContent = `축하합니다! 다섯 문제를 모두 맞혀 ${score}점으로 안전한 얼음판에 도착했어요!`;
+    btnLeft.disabled = true;
+    btnRight.disabled = true;
+    feedbackTitle.textContent = '북극해의 바다얼음을 지켜냈습니다!';
+    feedbackTitle.style.color = '#ffd166';
+    feedbackReason.textContent = '일상 속 작은 실천이 온실가스를 줄이고 아기 북극곰의 소중한 터전을 지켜줍니다.';
+    nextBtn.textContent = '다시 하기';
+    feedbackBox.style.display = 'block';
+    updateHUD();
+  }
+
+  function enterGameOver() {
+    phase = 'gameover';
+    qTag.textContent = '게임 종료';
+    qText.textContent = `오답이 2번 쌓여 얼음길이 녹아버렸어요. (최종 점수: ${score}점)`;
+    btnLeft.disabled = true;
+    btnRight.disabled = true;
+    feedbackTitle.textContent = '다시 도전해서 북극곰을 도와주세요!';
+    feedbackTitle.style.color = '#ff6b6b';
+    feedbackReason.textContent = `마지막 문제의 더 나은 선택은 [${currentQuestion.eco}]입니다. ${currentQuestion.reason}`;
+    nextBtn.textContent = '다시 도전하기';
+    feedbackBox.style.display = 'block';
+    updateHUD();
+  }
+
+  // 4. 캔버스 렌더링 (source-over, globalAlpha = 1 원본 밝기 유지)
+  function drawSpriteCentered(img, cx, cy, targetW, fallbackColor, fallbackLabel) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    if (img && img.complete && img.naturalWidth > 0) {
+      const ratio = img.naturalHeight / img.naturalWidth;
+      const drawW = targetW;
+      const drawH = targetW * ratio;
+      ctx.drawImage(img, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+    } else {
+      // 이미지 파일 누락 시 대체 도형 및 파일명 표시
+      ctx.fillStyle = fallbackColor;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, targetW * 0.45, targetW * 0.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(fallbackLabel, cx, cy + 4);
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 1) 배경 그리기 (승리 시 해결후배경.webp, 그 외에는 해결전배경.webp)
+    const activeBg = (phase === 'victory') ? images.bgAfter : images.bgBefore;
+    if (activeBg && activeBg.complete && activeBg.naturalWidth > 0) {
+      ctx.drawImage(activeBg, 0, 0, canvas.width, canvas.height);
+    } else {
+      ctx.fillStyle = phase === 'victory' ? '#2a9d8f' : '#1d3557';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // 2) 선택 얼음판 2개 그리기 (승리 화면이 아닐 때만 표시)
+    if (phase !== 'victory') {
+      // 답하기 전에는 두 얼음판을 모두 같은 모습(안전한 얼음판.png)으로 표시하여 정답을 숨김
+      let leftImg = images.iceSafe;
+      let rightImg = images.iceSafe;
+      let leftFallback = '안전한 얼음판.png';
+      let rightFallback = '안전한 얼음판.png';
+
+      // 선택한 뒤에는 실제 얼음판 상태(안전한 얼음판 vs 갈라진 얼음판)를 공개
+      if (phase === 'revealed' || phase === 'gameover') {
+        if (ecoSide === 'left') {
+          leftImg = images.iceSafe;
+          rightImg = images.iceCracked;
+          rightFallback = '갈라진 얼음판.png';
+        } else {
+          leftImg = images.iceCracked;
+          rightImg = images.iceSafe;
+          leftFallback = '갈라진 얼음판.png';
+        }
+      }
+
+      drawSpriteCentered(leftImg, LEFT_ICE_POS.x, LEFT_ICE_POS.y, 185, '#4cc9f0', leftFallback);
+      drawSpriteCentered(rightImg, RIGHT_ICE_POS.x, RIGHT_ICE_POS.y, 185, '#4cc9f0', rightFallback);
+
+      // 얼음판 위 방향 라벨 안내
+      ctx.save();
+      ctx.font = 'bold 15px Malgun Gothic, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(11, 25, 44, 0.78)';
+      ctx.fillRect(LEFT_ICE_POS.x - 52, LEFT_ICE_POS.y + 52, 104, 26);
+      ctx.fillRect(RIGHT_ICE_POS.x - 52, RIGHT_ICE_POS.y + 52, 104, 26);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('◀ 왼쪽 선택', LEFT_ICE_POS.x, LEFT_ICE_POS.y + 70);
+      ctx.fillText('오른쪽 선택 ▶', RIGHT_ICE_POS.x, RIGHT_ICE_POS.y + 70);
+      ctx.restore();
+    }
+
+    // 3) 아기 북극곰 위치 보간 및 흔들림(오답 시) 계산
+    bearPos.x += (targetPos.x - bearPos.x) * 0.16;
+    bearPos.y += (targetPos.y - bearPos.y) * 0.16;
+
+    let offsetX = 0;
+    if (shakeTimer > 0) {
+      offsetX = Math.sin(shakeTimer * 1.4) * 8;
+      shakeTimer--;
+    }
+
+    // 출발 발판 표시 (승리 전)
+    if (phase !== 'victory') {
+      drawSpriteCentered(images.iceSafe, START_POS.x, START_POS.y + 38, 165, '#90e0ef', '출발 얼음판');
+    }
+
+    // 아기 북극곰 그리기
+    const bearSize = phase === 'victory' ? 175 : 135;
+    drawSpriteCentered(images.player, bearPos.x + offsetX, bearPos.y - 12, bearSize, '#ffffff', '주인공.webp');
+
+    requestAnimationFrame(render);
+  }
+
+  // 5. 입력 이벤트 연결 (마우스 클릭 + 왼쪽/오른쪽 방향키)
+  btnLeft.addEventListener('click', () => handleChoice('left'));
+  btnRight.addEventListener('click', () => handleChoice('right'));
+  nextBtn.addEventListener('click', handleNext);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      handleChoice('left');
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      handleChoice('right');
+    } else if ((e.key === 'Enter' || e.key === ' ') && phase !== 'choosing') {
+      e.preventDefault();
+      handleNext();
+    }
+  });
+
+  // 시작
+  loadImages(() => {
+    showMissingAlertIfNeeded();
+    initGame();
+    requestAnimationFrame(render);
+  });
+})();
+</script>
+</body>
+</html>

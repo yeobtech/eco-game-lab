@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>분리배출 도우미 - 재활용품 꼼꼼 검수 게임</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      background-color: #1e293b;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 960px;
+      background: #f8fafc;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      border: 3px solid #334155;
+    }
+
+    /* 상단 상태바 */
+    .top-bar {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      font-size: 1.25rem;
+      color: #4ade80;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-group p {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .stats-group {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .stat-badge {
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: bold;
+    }
+
+    .stat-badge span.count {
+      color: #38bdf8;
+      font-size: 1.05rem;
+    }
+
+    .stat-badge span.rework {
+      color: #fb7185;
+      font-size: 1.05rem;
+    }
+
+    .guide-btn {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: background 0.15s;
+    }
+
+    .guide-btn:hover {
+      background: #2563eb;
+    }
+
+    /* 누락 파일 경고 배너 */
+    .missing-banner {
+      display: none;
+      background: #fef2f2;
+      border-bottom: 2px solid #ef4444;
+      color: #991b1b;
+      padding: 10px 20px;
+      font-size: 0.9rem;
+      font-weight: bold;
+    }
+
+    /* 캔버스 무대 영역 */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0f172a;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 물체 상태 카드 오버레이 */
+    .item-status-card {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid #0284c7;
+      border-radius: 14px;
+      padding: 10px 22px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      min-width: 320px;
+      max-width: 90%;
+      z-index: 5;
+    }
+
+    .item-status-card .item-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .item-status-card .item-condition {
+      margin-top: 4px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      display: inline-block;
+    }
+
+    .cond-dirty {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #f59e0b;
+    }
+
+    .cond-clean {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #22c55e;
+    }
+
+    /* 하단 조작 패널 */
+    .control-panel {
+      padding: 16px 20px;
+      background: #f1f5f9;
+      border-top: 2px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .feedback-box {
+      background: #ffffff;
+      border-left: 5px solid #0284c7;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: #1e293b;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+    }
+
+    .feedback-box.error {
+      border-left-color: #e11d48;
+      background: #fff1f2;
+      color: #881337;
+    }
+
+    .feedback-box.success {
+      border-left-color: #16a34a;
+      background: #f0fdf4;
+      color: #14532d;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .control-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .control-box h2 {
+      font-size: 0.9rem;
+      color: #475569;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .prep-btn, .bin-btn {
+      padding: 12px 8px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 2px solid transparent;
+      text-align: center;
+    }
+
+    /* 준비 작업 토글 버튼 */
+    .prep-btn {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      color: #334155;
+    }
+
+    .prep-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .prep-btn.active {
+      background: #fef08a;
+      border-color: #ca8a04;
+      color: #713f12;
+      box-shadow: 0 0 0 2px rgba(202, 138, 4, 0.25);
+    }
+
+    /* 수거함 버튼 (배경 이미지의 파랑/노랑/초록 통 배치와 일치) */
+    .bin-btn.bin-can {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1e3a8a;
+    }
+    .bin-btn.bin-can:hover {
+      background: #bfdbfe;
+    }
+
+    .bin-btn.bin-plastic {
+      background: #fef9c3;
+      border-color: #eab308;
+      color: #713f12;
+    }
+    .bin-btn.bin-plastic:hover {
+      background: #fef08a;
+    }
+
+    .bin-btn.bin-paper {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+    .bin-btn.bin-paper:hover {
+      background: #bbf7d0;
+    }
+
+    .prep-btn:disabled, .bin-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 판정 기준표 모달 및 클리어 오버레이 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 680px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-card h2 {
+      font-size: 1.3rem;
+      color: #0f172a;
+      margin-bottom: 12px;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+
+    .criteria-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      font-size: 0.9rem;
+    }
+
+    .criteria-table th, .criteria-table td {
+      border: 1px solid #cbd5e1;
+      padding: 9px 10px;
+      text-align: left;
+    }
+
+    .criteria-table th {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .confusing-list {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .confusing-list li {
+      margin-left: 18px;
+      margin-bottom: 6px;
+    }
+
+    .primary-action-btn {
+      width: 100%;
+      padding: 12px;
+      background: #16a34a;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .primary-action-btn:hover {
+      background: #15803d;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <!-- 상단 바 -->
+    <div class="top-bar">
+      <div class="title-group">
+        <h1>♻️ 분리배출 도우미: 꼼꼼 검수 작전</h1>
+        <p>역할: 분리배출 도우미 · 물건 상태를 확인해 필요한 준비 작업만 고른 뒤 알맞은 통에 넣으세요!</p>
+      </div>
+      <div class="stats-group">
+        <div class="stat-badge">검수 완료: <span class="count" id="completedCount">0</span> / 6</div>
+        <div class="stat-badge">재작업: <span class="rework" id="reworkCount">0</span>회</div>
+        <button type="button" class="guide-btn" id="openGuideBtn">📋 판정 기준 &amp; 헷갈리는 사례</button>
+      </div>
+    </div>
+
+    <!-- 누락 이미지 경고 -->
+    <div class="missing-banner" id="missingBanner"></div>
+
+    <!-- 캔버스 무대 -->
+    <div class="stage-wrapper">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+      <div class="item-status-card" id="itemStatusCard">
+        <div class="item-title" id="itemTitle">물건 로딩 중...</div>
+        <div class="item-condition cond-dirty" id="itemCondition">상태 확인 중</div>
+      </div>
+    </div>
+
+    <!-- 하단 컨트롤 -->
+    <div class="control-panel">
+      <div class="feedback-box" id="feedbackBox">
+        물건의 현재 상태를 확인하세요. 이미 깨끗한 물건에는 불필요한 준비 작업을 선택하지 않아야 합니다!
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-box">
+          <h2>
+            <span>1단계: 준비 작업 선택 (필요한 것만 클릭)</span>
+            <small style="color:#64748b;">선택 안 함 = 깨끗함</small>
+          </h2>
+          <div class="btn-row">
+            <button type="button" class="prep-btn" data-prep="empty">💧 남은 음료 비우기</button>
+            <button type="button" class="prep-btn" data-prep="label">🏷️ 병 라벨 떼기</button>
+            <button type="button" class="prep-btn" data-prep="tape">📦 상자 테이프 떼기</button>
+          </div>
+        </div>
+
+        <div class="control-box">
+          <h2>
+            <span>2단계: 분리수거함 선택 (투입)</span>
+            <small style="color:#64748b;">누르면 즉시 검수</small>
+          </h2>
+          <div class="btn-row">
+            <button type="button" class="bin-btn bin-can" data-bin="can">🥫 캔 통</button>
+            <button type="button" class="bin-btn bin-plastic" data-bin="plastic">🧴 플라스틱 통</button>
+            <button type="button" class="bin-btn bin-paper" data-bin="paper">📦 종이 통</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 판정 기준 및 헷갈리는 사례 모달 -->
+  <div class="modal-backdrop open" id="guideModal">
+    <div class="modal-card">
+      <h2>📋 분리배출 판정 기준 및 헷갈리는 사례 안내</h2>
+      <table class="criteria-table">
+        <thead>
+          <tr>
+            <th>재질 (수거함)</th>
+            <th>준비 작업이 필요한 상태</th>
+            <th>이미 깨끗한 상태 (작업 불필요)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>금속 캔</strong> → 캔 통</td>
+            <td>음료가 남아 있음 → <strong>[남은 음료 비우기]</strong> 선택</td>
+            <td>내용물 없이 깨끗이 비워짐 → <strong>준비 작업 선택 안 함</strong></td>
+          </tr>
+          <tr>
+            <td><strong>플라스틱병</strong> → 플라스틱 통</td>
+            <td>비닐 라벨이 붙어 있음 → <strong>[병 라벨 떼기]</strong> 선택</td>
+            <td>라벨이 이미 제거되고 비워짐 → <strong>준비 작업 선택 안 함</strong></td>
+          </tr>
+          <tr>
+            <td><strong>종이 상자</strong> → 종이 통</td>
+            <td>비닐 테이프가 붙어 있음 → <strong>[상자 테이프 떼기]</strong> 선택</td>
+            <td>테이프 없이 깨끗하게 접힘 → <strong>준비 작업 선택 안 함</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="confusing-list">
+        <strong>⚠️ 서로 헷갈리기 쉬운 사례 (오답 주의!)</strong>
+        <ul>
+          <li><strong>사례 1 (과잉 준비 작업):</strong> 이미 깨끗하게 비워진 캔이나 라벨이 없는 병에 습관적으로 준비 작업 버튼을 누르면 <em>불필요한 작업 선택</em>으로 반려됩니다.</li>
+          <li><strong>사례 2 (다른 재질의 작업 선택):</strong> 플라스틱병의 라벨을 떼어야 하는데 [상자 테이프 떼기]를 누르거나, 캔에 [병 라벨 떼기]를 누르면 반려됩니다.</li>
+          <li><strong>사례 3 (재질 혼동):</strong> 금속 캔을 플라스틱 통에 넣거나, 라벨만 뗀 플라스틱병을 다른 통에 넣으면 재질 불일치로 되돌아옵니다.</li>
+        </ul>
+      </div>
+
+      <button type="button" class="primary-action-btn" id="closeGuideBtn">판정 기준 확인 완료 · 게임 시작하기</button>
+    </div>
+  </div>
+
+  <!-- 게임 클리어 모달 -->
+  <div class="modal-backdrop" id="clearModal">
+    <div class="modal-card" style="text-align:center;">
+      <h2>🎉 분리배출 검수 6건 모두 완료!</h2>
+      <p style="font-size:1.05rem; margin: 14px 0; line-height:1.6;">
+        분리배출 도우미의 꼼꼼한 손길 덕분에<br />
+        학교 운동장 옆 분리배출 장소가 깨끗하게 정리되었습니다!
+      </p>
+      <div style="background:#f1f5f9; padding:14px; border-radius:12px; margin-bottom:18px; font-weight:bold;">
+        최종 검수 완료: <span style="color:#16a34a;">6 / 6건</span> &nbsp;|&nbsp; 총 재작업 횟수: <span style="color:#e11d48;" id="finalRework">0</span>회
+      </div>
+      <button type="button" class="primary-action-btn" id="restartBtn">처음부터 다시 하기</button>
+    </div>
+  </div>
+
+  <script>
+    // 1. 이미지 파일 정의 (첨부된 6장의 파일명 그대로 사용)
+    const IMAGE_SOURCES = {
+      beforeBg: "해결전배경.webp",
+      afterBg: "해결후배경.webp",
+      hero: "주인공.webp",
+      can: "금속 캔.png",
+      plastic: "플라스틱병.png",
+      paper: "종이 상자.png"
+    };
+
+    const images = {};
+    const missingFiles = [];
+    let loadedCount = 0;
+    const totalImages = Object.keys(IMAGE_SOURCES).length;
+
+    // 2. 물체 6개 구성 (같은 재질도 상태가 다른 두 개씩 준비)
+    const BASE_ITEMS = [
+      {
+        id: "can_dirty",
+        name: "금속 캔 ①",
+        imgKey: "can",
+        conditionText: "상태: 음료가 조금 남아 있음",
+        isClean: false,
+        requiredPrep: "empty",
+        correctBin: "can"
+      },
+      {
+        id: "plastic_clean",
+        name: "플라스틱병 ①",
+        imgKey: "plastic",
+        conditionText: "상태: 이미 라벨이 떼어지고 깨끗함",
+        isClean: true,
+        requiredPrep: null,
+        correctBin: "plastic"
+      },
+      {
+        id: "paper_dirty",
+        name: "종이 상자 ①",
+        imgKey: "paper",
+        conditionText: "상태: 박스에 비닐 테이프가 붙어 있음",
+        isClean: false,
+        requiredPrep: "tape",
+        correctBin: "paper"
+      },
+      {
+        id: "can_clean",
+        name: "금속 캔 ②",
+        imgKey: "can",
+        conditionText: "상태: 이미 깨끗하게 비워져 있음",
+        isClean: true,
+        requiredPrep: null,
+        correctBin: "can"
+      },
+      {
+        id: "plastic_dirty",
+        name: "플라스틱병 ②",
+        imgKey: "plastic",
+        conditionText: "상태: 몸통에 비닐 라벨이 붙어 있음",
+        isClean: false,
+        requiredPrep: "label",
+        correctBin: "plastic"
+      },
+      {
+        id: "paper_clean",
+        name: "종이 상자 ②",
+        imgKey: "paper",
+        conditionText: "상태: 이미 테이프가 제거된 깨끗한 상자",
+        isClean: true,
+        requiredPrep: null,
+        correctBin: "paper"
+      }
+    ];
+
+    const PREP_LABELS = {
+      empty: "남은 음료 비우기",
+      label: "병 라벨 떼기",
+      tape: "상자 테이프 떼기"
+    };
+
+    const BIN_LABELS = {
+      can: "캔 통",
+      plastic: "플라스틱 통",
+      paper: "종이 통"
+    };
+
+    // 게임 상태 변수
+    let queue = [];
+    let completedCount = 0;
+    let reworkCount = 0;
+    let selectedPrep = null;
+    let isCleared = false;
+    let isAnimatingReturn = false;
+    let itemOffsetX = 0;
+    let itemOffsetY = 0;
+
+    // DOM 요소
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const missingBanner = document.getElementById("missingBanner");
+    const completedCountEl = document.getElementById("completedCount");
+    const reworkCountEl = document.getElementById("reworkCount");
+    const itemStatusCard = document.getElementById("itemStatusCard");
+    const itemTitleEl = document.getElementById("itemTitle");
+    const itemConditionEl = document.getElementById("itemCondition");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const prepButtons = document.querySelectorAll(".prep-btn");
+    const binButtons = document.querySelectorAll(".bin-btn");
+    const guideModal = document.getElementById("guideModal");
+    const clearModal = document.getElementById("clearModal");
+    const finalReworkEl = document.getElementById("finalRework");
+
+    // 이미지 로드 (file:// 환경에서도 안전하도록 crossOrigin 미설정 및 getImageData 미사용)
+    function loadAllImages() {
+      Object.entries(IMAGE_SOURCES).forEach(([key, filename]) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedCount++;
+          render();
+        };
+        img.onerror = () => {
+          loadedCount++;
+          if (!missingFiles.includes(filename)) {
+            missingFiles.push(filename);
+          }
+          updateMissingBanner();
+          render();
+        };
+        img.src = filename;
+        images[key] = img;
+      });
+    }
+
+    function updateMissingBanner() {
+      if (missingFiles.length > 0) {
+        missingBanner.style.display = "block";
+        missingBanner.textContent =
+          "⚠️ 누락된 이미지 파일이 있습니다 (game.html과 같은 폴더에 넣어주세요): " +
+          missingFiles.join(", ");
+      }
+    }
+
+    // 게임 초기화
+    function initGame() {
+      queue = BASE_ITEMS.map(item => ({ ...item }));
+      completedCount = 0;
+      reworkCount = 0;
+      selectedPrep = null;
+      isCleared = false;
+      isAnimatingReturn = false;
+      itemOffsetX = 0;
+      itemOffsetY = 0;
+
+      clearModal.classList.remove("open");
+      itemStatusCard.style.display = "block";
+      setButtonsDisabled(false);
+      updatePrepButtonsUI();
+      updateStatsUI();
+      updateCurrentItemUI();
+      setFeedback(
+        "물건의 현재 상태를 확인하세요. 이미 깨끗한 물건에는 불필요한 준비 작업을 선택하지 않아야 합니다!",
+        "normal"
+      );
+      render();
+    }
+
+    function setButtonsDisabled(disabled) {
+      prepButtons.forEach(btn => (btn.disabled = disabled));
+      binButtons.forEach(btn => (btn.disabled = disabled));
+    }
+
+    function updateStatsUI() {
+      completedCountEl.textContent = completedCount;
+      reworkCountEl.textContent = reworkCount;
+    }
+
+    function updatePrepButtonsUI() {
+      prepButtons.forEach(btn => {
+        const prep = btn.dataset.prep;
+        if (selectedPrep === prep) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+    }
+
+    function updateCurrentItemUI() {
+      if (isCleared || queue.length === 0) {
+        itemStatusCard.style.display = "none";
+        return;
+      }
+      const current = queue[0];
+      itemStatusCard.style.display = "block";
+      itemTitleEl.textContent = `[검수 대상 ${completedCount + 1}/6] ${current.name}`;
+      itemConditionEl.textContent = current.conditionText;
+      itemConditionEl.className =
+        "item-condition " + (current.isClean ? "cond-clean" : "cond-dirty");
+    }
+
+    function setFeedback(message, type) {
+      feedbackBox.textContent = message;
+      feedbackBox.className = "feedback-box";
+      if (type === "error") feedbackBox.classList.add("error");
+      if (type === "success") feedbackBox.classList.add("success");
+    }
+
+    // 준비 작업 토글
+    prepButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (isCleared || isAnimatingReturn) return;
+        const prep = btn.dataset.prep;
+        selectedPrep = selectedPrep === prep ? null : prep;
+        updatePrepButtonsUI();
+        render();
+      });
+    });
+
+    // 수거함 선택 (단일 행동 결과 1회 판정)
+    binButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (isCleared || isAnimatingReturn || queue.length === 0) return;
+        const chosenBin = btn.dataset.bin;
+        evaluateSubmission(chosenBin);
+      });
+    });
+
+    function evaluateSubmission(chosenBin) {
+      const current = queue[0];
+      const reasons = [];
+
+      // 1) 준비 작업 판정
+      if (current.isClean) {
+        if (selectedPrep !== null) {
+          reasons.push(
+            `이미 깨끗한 물건인데 불필요한 '${PREP_LABELS[selectedPrep]}' 작업을 선택했습니다. (준비 작업 버튼을 해제하세요)`
+          );
+        }
+      } else {
+        if (selectedPrep === null) {
+          reasons.push(
+            `전처리가 빠졌습니다. 먼저 '${PREP_LABELS[current.requiredPrep]}' 버튼을 선택해야 합니다.`
+          );
+        } else if (selectedPrep !== current.requiredPrep) {
+          reasons.push(
+            `잘못된 준비 작업('${PREP_LABELS[selectedPrep]}')을 골랐습니다. 이 물건에는 '${PREP_LABELS[current.requiredPrep]}'가 필요합니다.`
+          );
+        }
+      }
+
+      // 2) 수거함 재질 판정
+      if (chosenBin !== current.correctBin) {
+        reasons.push(
+          `수거함이 틀렸습니다. '${current.name}'은(는) '${BIN_LABELS[chosenBin]}'이 아니라 '${BIN_LABELS[current.correctBin]}'에 넣어야 합니다.`
+        );
+      }
+
+      // 판정 분기
+      if (reasons.length === 0) {
+        // 정답: 검수 1건 완료
+        completedCount += 1;
+        queue.shift();
+        selectedPrep = null;
+        updatePrepButtonsUI();
+        updateStatsUI();
+
+        if (queue.length === 0) {
+          isCleared = true;
+          setButtonsDisabled(true);
+          updateCurrentItemUI();
+          setFeedback(
+            "축하합니다! 모든 재활용품 6개의 준비와 분류를 완벽하게 마쳤습니다!",
+            "success"
+          );
+          finalReworkEl.textContent = reworkCount;
+          render();
+          setTimeout(() => {
+            clearModal.classList.add("open");
+          }, 600);
+        } else {
+          updateCurrentItemUI();
+          setFeedback(
+            `✅ 검수 1건 완료! '${current.name}'을(를) 알맞게 처리했습니다. 다음 물건을 확인하세요.`,
+            "success"
+          );
+          render();
+        }
+      } else {
+        // 오답: 이유와 함께 같은 물건이 돌아오고 재작업 횟수만 1 증가
+        reworkCount += 1;
+        updateStatsUI();
+        setFeedback(`❌ 반려 (재작업 +1): ${reasons.join(" / ")}`, "error");
+        triggerReturnBounce();
+      }
+    }
+
+    // 잘못 보낸 물건이 제자리로 튕겨 돌아오는 연출 (1회 실행)
+    function triggerReturnBounce() {
+      isAnimatingReturn = true;
+      setButtonsDisabled(true);
+      let frame = 0;
+      const totalFrames = 18;
+
+      function step() {
+        frame++;
+        const progress = frame / totalFrames;
+        // 앞으로 살짝 나아갔다가 원위치(0, 0)로 복귀
+        const bounce = Math.sin(progress * Math.PI);
+        itemOffsetY = -28 * bounce;
+        itemOffsetX = Math.sin(progress * Math.PI * 4) * 10 * (1 - progress);
+        render();
+
+        if (frame < totalFrames) {
+          requestAnimationFrame(step);
+        } else {
+          itemOffsetX = 0;
+          itemOffsetY = 0;
+          isAnimatingReturn = false;
+          setButtonsDisabled(false);
+          render();
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // 캔버스 그리기 (source-over, globalAlpha = 1 유지)
+    function render() {
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. 배경 그리기 (클리어 시 해결후배경, 진행 중에는 해결전배경)
+      const bgImg = isCleared ? images.afterBg : images.beforeBg;
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = isCleared ? "#bbf7d0" : "#cbd5e1";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // 2. 플레이어 캐릭터 ('주인공.webp') 그리기 - 원래 밝기 유지
+      const heroImg = images.hero;
+      if (heroImg && heroImg.complete && heroImg.naturalWidth > 0) {
+        const targetHeight = 250;
+        const scale = targetHeight / heroImg.naturalHeight;
+        const targetWidth = heroImg.naturalWidth * scale;
+        const heroX = 68;
+        const heroY = canvas.height - targetHeight - 18;
+        ctx.drawImage(heroImg, heroX, heroY, targetWidth, targetHeight);
+      }
+
+      // 3. 현재 검수할 물체 1개 그리기 (배경 장식과 분리된 독립 검수대 위)
+      if (!isCleared && queue.length > 0) {
+        const current = queue[0];
+        const itemImg = images[current.imgKey];
+
+        // 검수대 원형 받침 표시 (시인성 확보용 반투명 바닥 표시만 사용)
+        const baseX = canvas.width * 0.5 + itemOffsetX;
+        const baseY = canvas.height - 96 + itemOffsetY;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.strokeStyle = current.isClean ? "#16a34a" : "#d97706";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(baseX, baseY + 58, 92, 24, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 물체 원본 투명 PNG 그리기 (source-over, globalAlpha = 1)
+        if (itemImg && itemImg.complete && itemImg.naturalWidth > 0) {
+          const maxBox = 145;
+          const scale = Math.min(
+            maxBox / itemImg.naturalWidth,
+            maxBox / itemImg.naturalHeight
+          );
+          const drawW = itemImg.naturalWidth * scale;
+          const drawH = itemImg.naturalHeight * scale;
+          const drawX = baseX - drawW / 2;
+          const drawY = baseY + 52 - drawH;
+          ctx.drawImage(itemImg, drawX, drawY, drawW, drawH);
+        }
+
+        // 선택된 준비 작업 배지 표시
+        if (selectedPrep !== null) {
+          const badgeText = `선택된 작업: ${PREP_LABELS[selectedPrep]}`;
+          ctx.save();
+          ctx.font = "bold 15px 'Malgun Gothic', sans-serif";
+          const textW = ctx.measureText(badgeText).width;
+          const pillW = textW + 28;
+          const pillH = 32;
+          const pillX = baseX - pillW / 2;
+          const pillY = baseY - 125;
+
+          ctx.fillStyle = "#fef08a";
+          ctx.strokeStyle = "#ca8a04";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(pillX, pillY, pillW, pillH, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#713f12";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(badgeText, baseX, pillY + pillH / 2);
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // 모달 제어 이벤트
+    document.getElementById("openGuideBtn").addEventListener("click", () => {
+      guideModal.classList.add("open");
+    });
+
+    document.getElementById("closeGuideBtn").addEventListener("click", () => {
+      guideModal.classList.remove("open");
+    });
+
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      initGame();
+    });
+
+    // 시작 실행
+    loadAllImages();
+    initGame();
+  </script>
+</body>
+</html>
